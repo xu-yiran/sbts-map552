@@ -1,0 +1,490 @@
+% Rapport MAP552, sujet 3a. Compilation : latexmk -lualatex rapport.tex (ou `make report` à la racine) ;
+% pdfLaTeX et LuaLaTeX conviennent aussi. L'espace insécable devant ; : ! ? est écrit explicitement (~).
+% Tous les nombres, tableaux et figures viennent de ../results/ (produits par run_all.py).
+\documentclass[10pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\else
+  \usepackage{fontspec}% LuaLaTeX ou XeLaTeX~: Latin Modern par défaut
+\fi
+\IfFileExists{french.ldf}%
+  {\usepackage[french]{babel}\frenchsetup{StandardLists=true}}%
+  {\usepackage[french,provide=*]{babel}}% repli si babel-french n'est pas installé
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\figurename}{Figure}}
+\usepackage{microtype}
+\usepackage[a4paper,hmargin=1.9cm,top=1.8cm,bottom=2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,graphicx,caption,enumitem,xcolor,float}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf,labelsep=endash}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{2pt plus 1pt}
+\setlength{\parindent}{1em}
+\emergencystretch=1em
+\graphicspath{{../results/figures/}}
+
+\newtheorem{theoreme}{Théorème}
+\newtheorem{proposition}[theoreme]{Proposition}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\W}{\mathbb{W}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\muW}{\mu^{W}_{\mathcal T}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\Npi}{N^{\pi}}
+\newcommand{\tab}[1]{\input{../results/tables/#1.tex}}
+\newcommand{\fittab}[1]{\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{\tab{#1}}}% réduit un tableau trop large
+\newcommand{\sect}[1]{\section{#1}}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{1.4ex plus .4ex}{.7ex}{\normalfont\large\bfseries}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{.9ex plus .3ex}{-.8em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\input{../auteurs.tex}% noms des membres du groupe : une seule ligne à modifier, pour le rapport et les transparents
+% nombres cités dans le texte (macros générées par les scripts)
+\input{../results/numbers/exp01_ar_toy.tex}
+\input{../results/numbers/exp02_garch.tex}
+\input{../results/numbers/exp03_fbm.tex}
+\input{../results/numbers/exp04_validation.tex}
+\input{../results/numbers/exp05_dimension.tex}
+\input{../results/numbers/exp06_hedging.tex}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Génération de séries temporelles par pont de Schrödinger :\\[2pt] reproduction et analyse critique\par}
+\vspace{4pt}
+{\normalsize MAP552 --- projet de semestre, sujet 3a~: Hamdouche, Henry-Labordère et Pham (JMLR, 2026) \cite{HHP}}\\[3pt]
+{\normalsize \auteurs \quad --- \quad École polytechnique, 2026--2027}
+\end{center}
+\vspace{-4pt}
+{\small\noindent\textbf{Résumé.} Nous présentons le générateur SBTS, redémontrons sa dérive explicite et reproduisons les
+expériences synthétiques de l'article. Nous montrons ensuite que l'estimateur à noyau est exactement un mélange de ponts
+browniens (proposition~\ref{prop:ponts})~: il rééchantillonne les valeurs d'entraînement, ce qui donne un échantillonneur sans
+discrétisation, une formule pour le biais du schéma d'Euler (proposition~\ref{prop:euler}) et des diagnostics de mémorisation.
+Toutes les données sont simulées~; le texte principal tient en cinq pages, figures, tableaux et annexe de code sont placés à la suite.\par}
+
+\sect{Modèle et hypothèses}
+Soit $(X_{t_1},\dots,X_{t_N})$ une série temporelle à valeurs dans $\R^d$, de loi $\mu$ sur $(\R^d)^N$, observée sur la grille
+$\mathcal T=\{t_1<\dots<t_N=T\}$~; on pose $t_0=0$, $x_0=0$ et $\Delta t_i=t_{i+1}-t_i$. Sur $\Omega=C([0,T];\R^d)$, muni du
+processus canonique $X$, de sa filtration et de la mesure de Wiener $\W$, l'article \cite{HHP} définit le générateur comme la
+solution du \emph{problème de pont de Schrödinger pour séries temporelles}
+\begin{equation}\label{eq:sbts}
+\PP^*\in\arg\min\big\{H(\PP\,|\,\W)\ :\ \PP\in\mathcal P(\Omega),\ \PP\circ(X_{t_1},\dots,X_{t_N})^{-1}=\mu\big\},
+\quad H(\PP|\W)=\E_{\PP}\Big[\ln\frac{d\PP}{d\W}\Big]\ \text{si }\PP\ll\W,\ +\infty\text{ sinon.}
+\end{equation}
+Le pont de Schrödinger classique ne contraint que deux marginales~; ici la contrainte porte sur la loi \emph{jointe} aux $N$
+dates, et c'est elle qui transporte la dépendance temporelle. On note $p(s,x,y)=(2\pi s)^{-d/2}e^{-|y-x|^2/2s}$ et
+$\muW(x_1,\dots,x_N)=\prod_{i=0}^{N-1}p(\Delta t_i,x_i,x_{i+1})$ la densité de $(W_{t_1},\dots,W_{t_N})$.
+
+\paragraph{Hypothèses.} (H1) $\mu$ a une densité, encore notée $\mu$, et l'on pose $\rho=\mu/\muW$~;
+(H2) $H(\mu|\muW)=\int\rho\ln\rho\,d\muW<\infty$. La référence est le brownien standard issu de $0$~: l'unité de temps et
+l'échelle des données ne sont donc pas neutres (voir~\S\ref{sec:limites}).
+
+\paragraph{Formulation par contrôle.} Si $H(\PP|\W)<\infty$, le processus de densité $D_t=\E_{\W}[d\PP/d\W\,|\,\mathcal F_t]$ est
+une martingale positive issue de $1$~; la représentation des martingales browniennes (cours, th.~7.18, version localisée)
+donne $D_t=1+\int_0^t\eta_s\cdot dX_s$ pour un processus prévisible $\eta$. Comme $D_t>0$ pour tout $t\le T$, $\PP$-p.s., le
+processus $\alpha:=\eta/D$ vérifie $dD_t=D_t\,\alpha_t\cdot dX_t$ et $D=\mathcal E\big(\int\alpha\cdot dX\big)$, $\PP$-p.s. Puisque $D$
+est une vraie martingale, la preuve du théorème de Girsanov s'applique sans condition de Novikov (cours, prop.~7.20)~:
+$dX_t=\alpha_t\,dt+dW^{\PP}_t$ sous $\PP$, et, par localisation (cours, prop.~4.20 et 4.22), $H(\PP|\W)=\E_{\PP}\big[\tfrac12\int_0^T|\alpha_t|^2dt\big]$.
+Réciproquement, une dérive d'énergie finie définit une loi $\PP\ll\W$ de même entropie. Le problème \eqref{eq:sbts} équivaut
+donc à minimiser l'énergie $J(\alpha)=\E_{\PP}[\frac12\int_0^T|\alpha_t|^2dt]$ sous les contraintes $dX_t=\alpha_t\,dt+dW^{\PP}_t$,
+$X_0=0$ et $(X_{t_1},\dots,X_{t_N})\sim\mu$~: parmi les diffusions de volatilité unité qui reproduisent $\mu$, on choisit
+celle qui s'écarte le moins du brownien.
+
+\sect{Dérivations}
+\begin{theoreme}[solution explicite~; th.~3.1 et prop.~3.3 de \cite{HHP}]\label{th:sol}
+Sous (H1)--(H2), le problème \eqref{eq:sbts} admet pour unique solution $\PP^*=\rho(X_{t_1},\dots,X_{t_N})\cdot\W$, de coût
+$H(\mu|\muW)$. Sous $\PP^*$, $dX_t=a^*(t,X_t;X_{t_1},\dots,X_{t_i})\,dt+dW^*_t$ pour $t\in[t_i,t_{i+1})$, où $W^*$ est un
+$\PP^*$-mouvement brownien et où, en notant
+$\bx_i=(x_1,\dots,x_i)$ et $\bX_{t_i}=(X_{t_1},\dots,X_{t_i})$,
+$a^*=\nabla_x\ln h_i$ avec $h_i(t,x;\bx_i)=\E_{\W}\big[\rho(\bx_i,X_{t_{i+1}},\dots,X_{t_N})\,\big|\,X_t=x\big]$. De plus,
+en notant $\E_\mu[\,\cdot\,|\,\bx_i]$ l'espérance sous $\mu$ sachant $\bX_{t_i}=\bx_i$,
+\begin{equation}\label{eq:drift}
+a^*(t,x;\bx_i)=\frac{1}{t_{i+1}-t}\,
+\frac{\E_\mu\big[(X_{t_{i+1}}-x)\,F_i(t,x_i,x,X_{t_{i+1}})\,\big|\,\bx_i\big]}
+     {\E_\mu\big[F_i(t,x_i,x,X_{t_{i+1}})\,\big|\,\bx_i\big]},
+\qquad F_i(t,x_i,x,y)=\exp\Big(-\frac{|y-x|^2}{2(t_{i+1}-t)}+\frac{|y-x_i|^2}{2\Delta t_i}\Big).
+\end{equation}
+\end{theoreme}
+\begin{proof}
+\emph{(a) Admissibilité.} $\E_{\W}[\rho(X_{t_1},\dots,X_{t_N})]=\int\rho\,d\muW=1$, donc $\PP^*$ est une probabilité~; pour
+$\varphi$ bornée, $\E_{\PP^*}[\varphi(X_{t_1},\dots,X_{t_N})]=\int\varphi\rho\,d\muW=\int\varphi\,d\mu$, et
+$H(\PP^*|\W)=\E_{\PP^*}[\ln\rho]=H(\mu|\muW)$.
+
+\emph{(b) Optimalité et unicité.} Notons $\pi=(X_{t_1},\dots,X_{t_N})$ et soit $\PP$ admissible d'entropie finie, de densité
+$L=d\PP/d\W$. Comme $\mu(\rho=0)=\int_{\{\rho=0\}}\rho\,d\muW=0$, on a $\PP(\rho(\pi)=0)=0$, donc $\PP\ll\PP^*$ et
+$d\PP/d\PP^*=L/\rho(\pi)$. On écrit $\ln L=\ln(L/\rho(\pi))+\ln\rho(\pi)$, deux termes $\PP$-intégrables grâce à (H2) et à
+$H(\PP|\W)<\infty$~; la contrainte donne $\E_{\PP}[\ln\rho(\pi)]=\int\ln\rho\,d\mu=H(\mu|\muW)$, d'où
+\[
+H(\PP|\W)=H(\PP|\PP^*)+H(\PP^*|\W)\ \ge\ H(\PP^*|\W),
+\]
+avec égalité si et seulement si $H(\PP|\PP^*)=0$, c'est-à-dire $\PP=\PP^*$ (inégalité de Jensen stricte pour $x\ln x$).
+(L'article obtient l'optimalité par une inégalité de Jensen sur la formulation par contrôle~; cette identité donne en plus
+l'unicité.) Pour l'interprétation, posons, pour $u\in[0,\Delta t_i]$,
+$\beta^{(i)}_u=X_{t_i+u}-X_{t_i}-\frac{u}{\Delta t_i}(X_{t_{i+1}}-X_{t_i})$~: le chemin est l'interpolation linéaire des
+observations plus les $\beta^{(i)}$. Sous $\W$, les
+$\beta^{(i)}$ sont des ponts browniens nuls aux deux bouts, indépendants entre eux et de $\pi$ (cours, prop.~3.8 et 3.14,
+et indépendance des accroissements). Comme la densité $\rho(\pi)$ ne dépend que de $\pi$, pour $f,g$ bornées,
+$\E_{\PP^*}[f(\pi)g(\beta)]=\E_{\W}[\rho(\pi)f(\pi)]\,\E_{\W}[g(\beta)]=\int f\,d\mu\;\E_{\W}[g(\beta)]$~: sous $\PP^*$,
+$\pi\sim\mu$ et les $\beta^{(i)}$ gardent leur loi et restent indépendants de $\pi$. Autrement dit, $\PP^*$ tire les valeurs
+aux dates d'observation selon $\mu$ et les relie par des ponts browniens.
+
+\emph{(c) Dérive.} Par la propriété de Markov du brownien, $D_t=\E_{\W}[\rho(\pi)|\mathcal F_t]=h_i(t,X_t;\bX_{t_i})$ pour
+$t\in[t_i,t_{i+1})$. Comme $h_i(t,x;\bx_i)=\int p(t_{i+1}-t,x,y)\,h_{i+1}(t_{i+1},y;\bx_i,y)\,dy$, la fonction $h_i(\cdot,\cdot;\bx_i)$
+est strictement positive (pour $\mu$-presque tout passé), de classe $C^{1,2}$ sur $[t_i,t_{i+1})\times\R^d$, et vérifie l'équation de la chaleur rétrograde
+$\partial_th_i+\frac12\Delta_xh_i=0$. La formule d'Itô donne $dD_t=\nabla_xh_i\cdot dX_t=D_t\,\nabla_x\ln h_i\cdot dX_t$, et
+Girsanov (comme au \S1)~: $X-\int_0^{\cdot}\nabla_x\ln h_i\,dt$ est un brownien sous $\PP^*$.
+
+\emph{(d) Formule \eqref{eq:drift}.} On écrit $h_i(t,x;\bx_i)=\int\rho(\bx_i,x_{i+1},\dots,x_N)\,q(x_{i+1},\dots,x_N)\,dx_{i+1}\cdots dx_N$,
+où $q=p(t_{i+1}-t,x,x_{i+1})\prod_{j>i}p(\Delta t_j,x_j,x_{j+1})$ est la densité de $(X_{t_{i+1}},\dots,X_{t_N})$ sachant $X_t=x$ sous $\W$.
+Dans $\rho=\mu/\muW$, les facteurs gaussiens d'indice $j>i$ se simplifient et l'intégration en $x_{i+2},\dots,x_N$ ne laisse
+que la loi de $X_{t_{i+1}}$ sachant le passé~:
+\[
+h_i(t,x;\bx_i)=\frac{\mu_i(\bx_i)}{\mu^W_i(\bx_i)}\ \E_\mu\Big[\frac{p(t_{i+1}-t,x,X_{t_{i+1}})}{p(\Delta t_i,x_i,X_{t_{i+1}})}\,\Big|\,\bx_i\Big]
+=c_i(t,\bx_i)\ \E_\mu\big[F_i(t,x_i,x,X_{t_{i+1}})\,\big|\,\bx_i\big],
+\]
+où $\mu_i$ et $\mu^W_i$ sont les densités des $i$ premières coordonnées et $c_i$ ne dépend pas de $x$. On conclut avec
+$\nabla_xF_i=F_i\,(x_{i+1}-x)/(t_{i+1}-t)$.
+\end{proof}
+La formule \eqref{eq:drift} ne fait intervenir que la loi de la \emph{prochaine} observation sachant le passé~: le futur plus
+lointain a été intégré. C'est ce qui rend la dérive estimable à partir d'un échantillon.
+
+\paragraph{Estimateur à noyau et algorithme 1.} Avec $M$ trajectoires d'entraînement $X^m$ i.i.d. de loi $\mu$, l'article
+remplace les espérances conditionnelles par une régression de Nadaraya--Watson. Avec les poids
+$w_m(\bx_i)=\prod_{j=1}^{i}K_h(x_j-X^m_{t_j})$ et le noyau quartique $K_h(u)=\prod_{c\le d}(1-u_c^2/h^2)^2\,\mathbf 1_{|u_c|<h}$,
+\begin{equation}\label{eq:kernel}
+\hat a(t,x;\bx_i)=\frac{1}{t_{i+1}-t}\,
+\frac{\sum_{m=1}^M w_m(\bx_i)\,(X^m_{t_{i+1}}-x)\,F_i(t,x_i,x,X^m_{t_{i+1}})}{\sum_{m=1}^M w_m(\bx_i)\,F_i(t,x_i,x,X^m_{t_{i+1}})}.
+\end{equation}
+L'algorithme 1 simule $dY=\hat a\,dt+dB$ par un schéma d'Euler de pas $\delta=\Delta t_i/\Npi$ sur chaque intervalle, pour un
+coût $O(MN\Npi)$ par trajectoire. \emph{Remarque.} La formule (4.1) imprimée dans \cite{HHP} ancre $F_i$ à la valeur
+d'entraînement $X^m_{t_i}$~; la formule (3.6) et le code officiel \cite{code} utilisent la valeur générée $x_i$, comme
+\eqref{eq:kernel}. Les deux ne coïncident que si $h\to0$~; nous suivons \eqref{eq:kernel}.
+
+\begin{proposition}[l'estimateur est un mélange de ponts browniens]\label{prop:ponts}
+Fixons $i$ et un passé généré $\bx_i$ tel que $\sum_mw_m(\bx_i)>0$, et posons $p_m=w_m/\sum_{m'}w_{m'}$. La solution de
+$dY_t=\hat a(t,Y_t;\bx_i)\,dt+dB_t$ sur $[t_i,t_{i+1}]$, $Y_{t_i}=x_i$, où $B$ est un mouvement brownien (le bruit du
+générateur), est un mélange de ponts browniens~: avec probabilité
+$p_m$, $Y$ est le pont brownien de $x_i$ à $X^m_{t_{i+1}}$. En particulier $Y_{t_{i+1}}\sim\sum_mp_m\,\delta_{X^m_{t_{i+1}}}$.
+\end{proposition}
+\begin{proof}
+Posons $\hat h(t,x)=\sum_mw_m\,e^{|X^m_{t_{i+1}}-x_i|^2/2\Delta t_i}\,p(t_{i+1}-t,x,X^m_{t_{i+1}})$. C'est une solution
+strictement positive de l'équation de la chaleur rétrograde et \eqref{eq:kernel} s'écrit $\hat a=\nabla_x\ln\hat h$~: $Y$ est
+la $h$-transformée de Doob du brownien. Comme en (c) ci-dessus, sa loi sur $[t_i,s]$, $s<t_{i+1}$, a pour densité
+$\hat h(s,\omega_s)/\hat h(t_i,x_i)$ par rapport à celle du brownien issu de $x_i$, où $\omega_s$ désigne la position du chemin
+au temps $s$. Or $p(t_{i+1}-s,\omega_s,y)/p(\Delta t_i,x_i,y)$ est la densité du pont brownien de $x_i$ à $y$. La loi de $Y$ est donc $\sum_m\pi_m\,\mathrm{Pont}(x_i\to X^m_{t_{i+1}})$ avec
+$\pi_m\propto w_m\,e^{|X^m_{t_{i+1}}-x_i|^2/2\Delta t_i}\,p(\Delta t_i,x_i,X^m_{t_{i+1}})\propto w_m$~: le facteur exponentiel
+de $F_i$ compense exactement la gaussienne. On fait tendre $s$ vers $t_{i+1}$.
+\end{proof}
+\noindent Quatre conséquences, utilisées dans la suite~:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Échantillonneur exact.} Tirer $m$ selon $(p_m)$ et poser $x_{i+1}=X^m_{t_{i+1}}$ simule la loi de l'estimateur aux
+dates d'observation sans schéma d'Euler, en $O(MN)$ par trajectoire. Le SBTS estimé est un rééchantillonnage conditionnel de
+l'échantillon d'entraînement, pondéré par le noyau.
+\item \emph{Toute valeur générée est une valeur d'entraînement} (au bruit d'Euler près). La nouveauté ne vient que des
+changements de trajectoire d'entraînement~; si les poids se concentrent sur une trajectoire, le générateur la recopie.
+\item \emph{Lois prédictives explicites.} La loi de $X_{t_{i+1}}$ sachant un passé $\bx_i$ est $\sum_mp_m\delta_{X^m_{t_{i+1}}}$~:
+on peut l'évaluer sur des trajectoires hors échantillon sans rien simuler.
+\item Avec l'ancrage de (4.1), $\pi_m\propto w_m\exp\big((|X^m_{t_{i+1}}-X^m_{t_i}|^2-|X^m_{t_{i+1}}-x_i|^2)/2\Delta t_i\big)$~:
+les poids sont biaisés dès que $h>0$. Sur le modèle AR, les $p$-valeurs de Kolmogorov--Smirnov (KS) en $t_2$ et $t_3$ tombent à
+$\ARpAnchorTwo$ et $\ARpAnchorThree$.
+\end{enumerate}
+
+\begin{proposition}[biais du schéma d'Euler, cible gaussienne]\label{prop:euler}
+Soient $d=1$, un seul intervalle, $x_i=0$, des poids uniformes et, dans la limite $M\to\infty$, une cible
+$X_{t_{i+1}}\sim\mathcal N(0,s^2)$ avec $s^2<\Delta t$. Alors \eqref{eq:kernel} devient $a(t,y)=-y/(v+t_{i+1}-t)$ avec
+$v=(1/s^2-1/\Delta t)^{-1}$~; la solution exacte vérifie $\mathrm{Var}(Y_{t_{i+1}})=s^2$, tandis que le schéma d'Euler de pas
+$\delta=\Delta t/\Npi$ donne, avec $c=v/\delta$ et $\psi_1$ la fonction trigamma,
+\[
+\mathrm{Var}\big(Y^{\delta}_{t_{i+1}}\big)=\delta\,c^2\,\big(\psi_1(c)-\psi_1(c+\Npi)\big)=s^2+\frac{\delta}{2}\Big(1-\frac{s^4}{\Delta t^2}\Big)+O(\delta^2).
+\]
+\end{proposition}
+\begin{proof}
+La loi pondérée de la cible vue de $(t,y)$ a pour densité proportionnelle à
+$\exp(-z^2/2s^2+z^2/2\Delta t-(z-y)^2/2\tau)$, $\tau=t_{i+1}-t$~: c'est une gaussienne de moyenne $yv/(v+\tau)$, d'où
+$a=(yv/(v+\tau)-y)/\tau=-y/(v+\tau)$. L'équation $V'=1-2V/(v+\tau)$ pour la variance exacte a pour solution
+$V(t_{i+1})=v\Delta t/(v+\Delta t)=s^2$. Le schéma s'écrit $Y_{k+1}=Y_k\,\frac{c+\Npi-k-1}{c+\Npi-k}+\sqrt\delta\,\varepsilon_k$,
+avec $\varepsilon_k$ i.i.d. $\mathcal N(0,1)$~;
+les produits sont télescopiques, le coefficient de $\varepsilon_k$ dans $Y_{\Npi}$ vaut $\sqrt\delta\,c/(c+\Npi-k-1)$, et
+$\mathrm{Var}(Y_{\Npi})=\delta c^2\sum_{l=0}^{\Npi-1}(c+l)^{-2}$. Le développement vient de la formule d'Euler--Maclaurin.
+\end{proof}
+\noindent Plus généralement, le dernier pas d'Euler envoie $y$ sur la moyenne pondérée des $X^m_{t_{i+1}}$ puis ajoute un bruit
+$\mathcal N(0,\delta)$, alors que la solution exacte s'arrête sur une valeur d'entraînement. L'algorithme 1 n'est donc fidèle
+que si $\Delta t/\Npi\ll s^2$.
+
+\sect{Méthodologie numérique, données et validation}
+\paragraph{Implémentation.} Le code (NumPy) simule $P$ trajectoires à la fois contre les $M$ trajectoires d'entraînement.
+Les poids sont calculés en logarithme puis normalisés par leur maximum, ce qui évite la forme $0/0$ quand $t\to t_{i+1}$~; le
+produit de noyaux est mis à jour une fois par intervalle. L'ordre markovien $K$ (remarque~3.4 de \cite{HHP}, \cite{Alouadi})
+ne garde que les $K$ derniers facteurs. Si tous les poids sont nuls (noyau à support compact), la dérive est mise à zéro
+comme dans \cite{code}~: la trajectoire fait un pas brownien, et nous comptons ces événements. Les réglages
+(tableau~\ref{tab:reglages}) sont ceux du notebook officiel, l'article ne précisant ni $\Delta t$ ni l'écart-type du bruit du GARCH.
+
+\paragraph{Données.} Toutes les données sont synthétiques (tableau~\ref{tab:donnees}), simulées par \texttt{sbts/data.py} avec
+des graines fixées~; aucune donnée de marché n'est utilisée, conformément au livrable obligatoire de l'énoncé. Ce choix
+permet de comparer chaque générateur à la vraie loi~: échantillons «~frais~» jamais vus par le générateur, lois
+conditionnelles exactes, prix de Black--Scholes. Pour l'application du \S5.6 de l'article, le titre AAPL est remplacé par un
+marché de Heston \cite{Heston}~: comme dans l'article, l'échantillon d'entraînement est formé des $\HEDwindows$ fenêtres
+glissantes de 60 jours d'\emph{une seule} trajectoire de dix ans, sur lesquelles le SBTS est ajusté en rendements
+logarithmiques~; la validation utilise une trajectoire indépendante de quatre ans et le test $20\,000$ fenêtres indépendantes
+du vrai modèle. Un script optionnel applique la même chaîne à des prix Yahoo Finance~; il n'est pas utilisé ici.
+
+\paragraph{Couverture profonde.} Le réseau $\Delta_\theta(t,S)$ a trois couches cachées de 8 unités et une activation SiLU, comme
+dans \cite{code}~; la prime $p$ est un paramètre entraîné avec lui. L'optimisation (Adam \cite{Adam}, environ $2400$ pas sur des
+lots de 256 trajectoires, pas d'apprentissage décroissant de $10^{-2}$ à $10^{-3}$) garde les poids de plus petite perte de
+validation~; chaque entraînement est répété pour trois graines. Le réseau étant petit, la rétropropagation est écrite en NumPy.
+
+\paragraph{Métriques.} Celles de l'article~: $p$-valeur KS et quantiles par date, écart des matrices de corrélation, loi de
+la variation quadratique, estimateur de Hurst $\hat H=\frac12[1-\ln\overline{QV}/\ln N]$. Nous ajoutons~:
+la taille d'échantillon effective $\mathrm{ESS}=(\sum_mw_m)^2/\sum_mw_m^2$~; le taux de changement de trajectoire
+d'entraînement de l'échantillonneur exact~; la distance au plus proche (DCR), médiane de la distance euclidienne d'une
+trajectoire générée à la trajectoire d'entraînement la plus proche, rapportée à celle de trajectoires fraîches (un rapport
+proche de $0$ signale une copie)~; enfin le CRPS \cite{GR}, $\mathrm{CRPS}(F,y)=\E|V-y|-\frac12\E|V-V'|$ pour $V,V'\sim F$
+indépendantes, score strictement propre des lois prédictives à un pas (conséquence (iii)) sur $300$ trajectoires hors
+échantillon, rapporté au CRPS de la vraie loi conditionnelle, connue pour nos modèles~: la valeur $1$ est la meilleure possible.
+
+\paragraph{Validation.} Le tableau~\ref{tab:validation} rassemble des contrôles à réponse connue. Sur des données browniennes
+($\rho\equiv1$, dérive nulle) la variance générée vaut $t_i$ à l'erreur d'échantillonnage près. La proposition~\ref{prop:ponts}
+est vérifiée sur un intervalle (figure~\ref{fig:validation}, gauche)~: les fréquences d'arrivée sur chaque valeur d'entraînement
+suivent les poids du noyau (écart maximal $\VALselErr$) et le résidu a l'écart-type $\sqrt\delta$ attendu (rapport $\VALresid$)~;
+l'échantillonneur exact et l'algorithme 1 ont la même loi sur le modèle AR (plus petite $p$-valeur $\VALksMin$). La
+proposition~\ref{prop:euler} est vérifiée sur sept valeurs de $\Npi$ (tableau~\ref{tab:euler}, figure~\ref{fig:validation}, droite).
+La couverture profonde est validée sur un marché de Black--Scholes~: la prime apprise, $\HEDbsPremium$, est le prix de
+Black--Scholes, $\HEDbsPrice$, et l'écart-type de l'erreur, $\HEDbsStd$, est proche de celui de la couverture en delta,
+$\HEDbsDeltaStd$. Enfin dix tests unitaires contrôlent entre autres le gradient du réseau (différences finies), le CRPS et
+les simulateurs.
+
+\sect{Reproduction des expériences de l'article}
+\paragraph{Modèle AR (\S5.2).} Avec les réglages officiels, nous obtenons des $p$-valeurs KS de $\ARpOne$, $\ARpTwo$ et
+$\ARpThree$ (article~: $0{,}98$, $0{,}74$, $0{,}90$), des quantiles à $0{,}02$ près de ceux des données et des écarts de
+corrélation inférieurs à $\ARcorrMax$ en valeur absolue (article~: $0{,}014$)~; voir tableau~\ref{tab:ar} et
+figure~\ref{fig:ar}. La dépendance non markovienne de $X_{t_3}$ à $X_{t_1}$ est bien reproduite.
+
+\paragraph{GARCH (\S5.4) et fBM (\S5.5).} Pour le GARCH (figure~\ref{fig:garch}), aucune des 60 dates n'est rejetée au seuil de
+$5\,\%$ (plus petite $p$-valeur $\GARCHpMin$), l'écart moyen de corrélation reste sous $\GARCHcorrMax$ et la loi de la
+variation quadratique est reproduite. Pour le fBM d'indice $H=0{,}1$ (tableau~\ref{tab:fbm}, figure~\ref{fig:fbm}), nous
+estimons $\hat H=\FBMhurstSmall\pm\FBMhurstStdSmall$ avec $h=0{,}05$ (article~: $0{,}102\pm0{,}003$) et
+$\FBMhurstLarge\pm\FBMhurstStdLarge$ avec la valeur $h=0{,}1$ du notebook officiel~; avec $h=0{,}05$,
+$\FBMemptySmall\,\%$ des trajectoires rencontrent au moins une fois un voisinage vide et font alors un pas brownien, trop
+petit, ce qui réduit la variation quadratique et tire $\hat H$ vers le haut. Les temps de calcul ($\ARtime$~s, $\GARCHtime$~s et $\FBMtime$~s pour $1000$
+trajectoires, deux cœurs) sont comparables à ceux de l'article. Nous n'avons pas reproduit la comparaison avec TimeGAN du
+\S5.3, qui demande d'entraîner ce modèle.
+
+\paragraph{Deux réserves.} Ces accords sont en partie mécaniques. D'abord, par la conséquence (ii), l'échantillon généré
+est fait de valeurs d'entraînement~: sur $\ARreps$ répétitions du modèle AR, le test KS contre l'échantillon d'entraînement
+ne rejette jamais ($\ARrejTrain\,\%$), alors que contre un échantillon frais il rejette dans $\ARrejFresh\,\%$ des cas~; un «~générateur~» qui tire au hasard
+des trajectoires d'entraînement entières est rejeté dans $\ARrejCopy\,\%$ des cas (300 répétitions). Calculées contre l'échantillon
+d'entraînement, les métriques de l'article ne distinguent donc pas apprendre de recopier. Ensuite, le «~GARCH~» de l'article n'a presque pas de dépendance~:
+avec un bruit d'écart-type $0{,}1$, le coefficient ARCH effectif vaut $\alpha_1\mathrm{Var}(\varepsilon)=\GARCHarchCoef$ et la
+série est proche d'un bruit blanc.
+
+\sect{Limites et tentatives de réponse}\label{sec:limites}
+\paragraph{Fléau de la dimension et mémorisation.} L'article signale que le noyau souffre du fléau de la dimension~: à la date
+$t_i$, on conditionne par $i$ valeurs. Nous en mesurons la conséquence. Sur le GARCH, avec les réglages de l'article,
+l'ESS moyenne passe de $\GARCHessOne$ en $t_1$ à $\GARCHessFive$ en $t_5$ et vaut $\GARCHessTen$ dès $t_{10}$
+(figure~\ref{fig:dimension})~: il ne reste qu'une trajectoire d'entraînement, que le générateur suit
+(proposition~\ref{prop:ponts}). Il n'en change qu'à $\DIMswitchGarchPaper\,\%$ des dates, les trajectoires générées sont
+environ dix fois plus proches de l'échantillon d'entraînement que des trajectoires fraîches (DCR $\DIMdcrGarchPaper$,
+tableau~\ref{tab:dimension}) et les lois prédictives, presque des masses de Dirac, ont un CRPS de $\DIMcrpsGarchPaper$ fois
+celui de la vraie loi. Il en va de même pour un ARCH(2) à forte dépendance et pour le fBM (DCR $\DIMdcrFbmPaper$)~: l'indice
+de Hurst et la covariance sont alors reproduits parce que les trajectoires sont recopiées.
+
+\paragraph{Choix de $h$ et de l'ordre $K$ par score hors échantillon.} L'article choisit $h$ en minimisant l'erreur
+quadratique de la prédiction de la dernière valeur, par simulation. Grâce à la conséquence (iii), nous évaluons sans
+simulation toutes les lois prédictives sur une grille de 9 fenêtres ($h$ de $0{,}05$ à $1{,}6$) et 6 ordres
+($K=1,2,3,5,10$ et tout le passé), et retenons le couple $(h^*,K^*)$ de
+CRPS minimal. Pour le GARCH de l'article, la sélection ($h^*=\DIMhGarch$, $K^*=\DIMkGarch$, ESS $\DIMessGarchStar$) revient
+à rééchantillonner les marginales indépendamment, avec un CRPS égal à celui de la vraie loi~: ce modèle ne teste pas la
+dépendance temporelle. Pour l'ARCH(2) marqué, $(h^*,K^*)=(\DIMhArch,\DIMkArch)$ supprime la mémorisation (DCR
+$\DIMdcrArchStar$, CRPS $\DIMcrpsArchStar$) mais l'autocorrélation des carrés tombe à $\DIMstructArchStar$ au lieu de
+$\DIMtruthArch$~; pour le fBM, $(\DIMhFbm,\DIMkFbm)$ donne un CRPS de $\DIMcrpsFbmStar$ mais une erreur relative de
+covariance de $\DIMstructFbmStar$, contre $\DIMstructFbmPaper$ avec les réglages de l'article. Le critère de l'article mène
+à des choix voisins. Notre tentative ne résout donc qu'une partie du problème~: avec $M=1000$ et $N=60$, aucun couple
+$(h,K)$ ne donne à la fois des lois conditionnelles justes, des trajectoires nouvelles et la structure de long terme. Un petit
+$h$ recopie, un grand $h$ lisse. C'est le compromis biais--variance du noyau, que les estimateurs paramétriques de la dérive
+évoqués par l'article (réseau LSTM) devraient déplacer~; nous ne les avons pas testés.
+
+\paragraph{Biais d'Euler et rôle de $\Delta t$.} L'algorithme 1 est écrit avec $\Delta t=1$ et le code officiel prend
+$7/252$ ou $2/252$. D'après la proposition~\ref{prop:ponts}, la loi exacte aux dates d'observation ne dépend pas de
+$\Delta t$~; seul le schéma d'Euler en dépend, par le bruit qu'il ajoute à chaque valeur générée. Pour des
+rendements quotidiens de volatilité $20\,\%$ et les réglages officiels d'AAPL ($\Delta t=2/252$, $\Npi=100$), on a
+$\delta/s^2\approx0{,}5$ et la variance générée est gonflée de $28\,\%$ (théorie $\VALbiasTheory$, simulation $\VALbiasSim$,
+tableau~\ref{tab:euler}). L'échantillonneur exact supprime cette erreur et le facteur $\Npi$ du coût~: $\HEDtimeExact$~s au
+lieu de $\HEDtimeEuler$~s pour $2000$ trajectoires de 60 dates.
+
+\paragraph{Application~: couverture profonde sur un marché de Heston.} Comme au \S5.6 de l'article, un réseau
+$\Delta_\theta(t,S)$ et une prime $p$ minimisent $\E[\mathrm{PnL}^2]$, où $\mathrm{PnL}=p+\sum_i\Delta_\theta(t_i,S_{t_i})(S_{t_{i+1}}-S_{t_i})-(S_T-S_0)^+$,
+pour un call à la monnaie de maturité 60 jours \cite{Buehler}, et l'on compare les données d'entraînement possibles (tableau~\ref{tab:hedging}, figure~\ref{fig:hedging}~;
+erreurs en \% de $S_0$ sur le jeu de test). Entraîné sur les trajectoires de l'algorithme 1 avec les réglages officiels, le
+réseau a une erreur quadratique moyenne de $\HEDRmseEuler$, contre $\HEDRmseData$ avec les fenêtres de données et
+$\HEDRmseOracle$ pour un oracle entraîné sur $20\,000$ trajectoires du vrai modèle~: comme dans le tableau~4 de l'article,
+le SBTS fait un peu mieux que les données. Mais ce bon résultat repose sur deux erreurs qui se compensent. Avec les mêmes
+réglages, l'échantillonneur exact produit des rendements dont la variance n'est que $\HEDVarExact$ fois celle des données
+(elle décroît de $\HEDvarFirstExact$ à $\HEDvarLastExact$ le long de la fenêtre~: avec $h=0{,}05$, soit quatre écarts-types
+quotidiens, le produit de noyaux favorise les fenêtres peu volatiles), d'où une prime trop basse ($\HEDPremExact$) et une erreur de
+$\HEDRmseExact$. L'algorithme 1 retrouve une variance de $\HEDVarEuler$ grâce au bruit d'Euler, qui est gaussien~: l'excès
+de kurtosis tombe à $\HEDKurtEuler$ contre $\HEDKurtData$ pour les données. Avec le couple choisi par CRPS
+($h^*=\HEDhStar$, $K^*=\HEDkStar$), l'échantillonneur exact donne une variance de $\HEDVarTuned$, un kurtosis de
+$\HEDKurtTuned$ et une erreur de $\HEDRmseTuned$. Aucune variante ne reproduit la dispersion de la volatilité réalisée
+d'une fenêtre à l'autre ($\HEDRvStdExact$ à $\HEDRvStdTuned$ points contre $\HEDRvStdData$ pour les données)~: la variance
+instantanée de Heston est un facteur latent persistant, que quelques rendements passés n'identifient pas.
+
+\paragraph{Ce que nous n'avons pas traité.} L'estimation de la dérive par réseau de neurones, les séries multivariées (le
+code accepte $d>1$ mais nous ne l'avons pas évalué), les données réelles et les extensions à sauts.
+
+\sect{Conclusion}
+La dérive du SBTS est explicite et son estimateur à noyau ne demande aucun entraînement~; nous reproduisons les résultats
+synthétiques de l'article. La proposition~\ref{prop:ponts} en donne une lecture simple, celle d'un rééchantillonnage conditionnel
+des données, qui explique à la fois ces bons résultats et leurs limites~: mémorisation quand les poids dégénèrent, lissage
+quand la fenêtre est grande, bruit d'Euler quand $\Delta t/\Npi$ n'est pas petit devant la variance des données.
+
+{\small
+\paragraph{Sources et outils.} Le code a été écrit pour ce projet~; le code officiel \cite{code} et celui de \cite{Alouadi} ont
+été consultés pour les réglages et pour l'architecture du réseau, sans copie de code. Bibliothèques~: NumPy, SciPy, pandas,
+Matplotlib. Aucune donnée externe. Le code, les dérivations et la rédaction ont été préparés avec l'aide d'un LLM (Claude,
+Anthropic), dans le cadre du \S4.1 de l'énoncé.
+
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{HHP} M.~Hamdouche, P.~Henry-Labordère, H.~Pham. Nonparametric generative modeling for time series via Schrödinger bridge. \emph{Journal of Machine Learning Research}, 27(58):1--23, 2026.
+\bibitem{code} M.~Hamdouche. \emph{SBTimeSeries}, code officiel de \cite{HHP}. \url{https://github.com/hamdouchm/SBTimeSeries}.
+\bibitem{Alouadi} A.~Alouadi, B.~Barreau, L.~Carlier, H.~Pham. Robust time series generation via Schrödinger Bridge: a comprehensive evaluation. arXiv:2503.02943, 2025~; code~: \url{https://github.com/alexouadi/SBTS}.
+\bibitem{GR} T.~Gneiting, A.~Raftery. Strictly proper scoring rules, prediction, and estimation. \emph{Journal of the American Statistical Association}, 102(477):359--378, 2007.
+\bibitem{Buehler} H.~Buehler, L.~Gonon, J.~Teichmann, B.~Wood. Deep hedging. \emph{Quantitative Finance}, 19(8):1271--1291, 2019.
+\bibitem{Heston} S.~Heston. A closed-form solution for options with stochastic volatility with applications to bond and currency options. \emph{Review of Financial Studies}, 6(2):327--343, 1993.
+\bibitem{Lord} R.~Lord, R.~Koekkoek, D.~van Dijk. A comparison of biased simulation schemes for stochastic volatility models. \emph{Quantitative Finance}, 10(2):177--194, 2010.
+\bibitem{Adam} D.~Kingma, J.~Ba. Adam: a method for stochastic optimization. \emph{ICLR}, 2015.
+\end{thebibliography}
+}
+
+%=================================================================================================
+\clearpage
+\appendix
+\section*{Annexe A --- Tableaux et figures}
+\addcontentsline{toc}{section}{Annexe A}
+
+\begin{table}[H]\centering\small
+\caption{Réglages (notebook officiel \cite{code}). $M$~: trajectoires d'entraînement~; $N$~: dates~; $\Npi$~: pas d'Euler par intervalle.}\label{tab:reglages}
+\begin{tabular}{lrrrrrl}
+\toprule
+expérience & $M$ & $N$ & $\Delta t$ & $h$ & $\Npi$ & remarque\\
+\midrule
+AR (\S5.2) & 1000 & 3 & $7/252$ & $0{,}05$ & 100 & \\
+GARCH (\S5.4) & 1000 & 60 & $7/252$ & $0{,}2$ & 100 & bruit d'écart-type $0{,}1$, 50 pas de chauffe\\
+fBM (\S5.5) & 1000 & 60 & $7/252$ & $0{,}05$ et $0{,}1$ & 100 & $0{,}05$~: article~; $0{,}1$~: notebook\\
+rendements (\S5.6) & \HEDwindows & 60 & $2/252$ & $0{,}05$ & 100 & Heston à la place d'AAPL\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Données synthétiques (\texttt{sbts/data.py}). Toutes les trajectoires partent de $x_0=0$ (prix~: $S_0=1$)~; les graines sont en tête des scripts.}\label{tab:donnees}
+\begin{tabular}{lp{12.6cm}}
+\toprule
+modèle & procédure de simulation\\
+\midrule
+AR jouet & $X_{t_1}=0{,}7+\varepsilon_1$, $X_{t_2}=-X_{t_1}+\varepsilon_2$, $X_{t_3}=-X_{t_2}+\sqrt{|X_{t_1}|}+\varepsilon_3$~; $\varepsilon_i$ gaussiens indépendants d'écarts-types $0{,}1$~; $0{,}05$~; $0{,}05$.\\
+GARCH & $X_{i+1}=\sigma_{i+1}\varepsilon_{i+1}$, $\sigma^2_{i+1}=5+0{,}4X_i^2+0{,}1X_{i-1}^2$, $\varepsilon\sim\mathcal N(0;0{,}1^2)$, 50 pas de chauffe.\\
+ARCH(2) marqué & même récurrence avec $\sigma^2_{i+1}=0{,}05+0{,}4X_i^2+0{,}1X_{i-1}^2$ et $\varepsilon\sim\mathcal N(0,1)$.\\
+fBM & vecteur gaussien de covariance $\frac12(t^{2H}+s^{2H}-|t-s|^{2H})$ sur $t_i=i/60$, $H=0{,}1$, simulé exactement par factorisation de Cholesky.\\
+brownien & accroissements indépendants $\mathcal N(0,\Delta t)$.\\
+Black--Scholes & $S_{t_{i+1}}=S_{t_i}\exp(-\sigma^2\Delta/2+\sigma\sqrt{\Delta}\,\varepsilon)$, $\sigma=20\,\%$, $\Delta=1/252$, 60 jours, dérive nulle.\\
+Heston & $dS/S=\sqrt v\,dW^1$, $dv=\kappa(\theta-v)\,dt+\xi\sqrt v\,dW^2$, $d\langle W^1,W^2\rangle=\rho\,dt$~; $\kappa=4$, $\theta=0{,}04$, $\xi=0{,}5$, $\rho=-0{,}7$~; schéma d'Euler à troncature complète \cite{Lord}, 8 sous-pas par jour~; $v_0$ tiré dans la loi stationnaire (Gamma). Fenêtres glissantes de 61 prix, normalisées par leur première valeur.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{minipage}[t]{0.60\textwidth}\centering
+\caption{Contrôles de validation à réponse connue.}\label{tab:validation}
+{\footnotesize\tab{tab_validation}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.38\textwidth}\centering
+\caption{Biais d'Euler~: $\mathrm{Var}(Y^\delta_{t_{i+1}})/s^2$ pour une cible gaussienne ($s^2=0{,}2^2/252$, $\Delta t=2/252$, $\VALbiasPaths$ trajectoires).}\label{tab:euler}
+{\footnotesize\tab{tab_euler_bias}}
+\end{minipage}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Modèle AR~: métriques marginales (tableau 1 de l'article) et, à droite, écarts de corrélation, données moins SBTS (tableau 2 de l'article).}\label{tab:ar}
+{\footnotesize\tab{tab_ar_marginals}\hfill\raisebox{0pt}{\tab{tab_ar_corr}}}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{fig_validation.pdf}
+\caption{Gauche~: douze trajectoires de l'algorithme 1 sur un intervalle, avec cinq valeurs d'entraînement (pointillés)~; chacune rejoint une valeur d'entraînement (proposition~\ref{prop:ponts}). Droite~: variance générée pour une cible gaussienne (proposition~\ref{prop:euler}).}\label{fig:validation}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{fig_ar_pairs.pdf}
+\caption{Modèle AR~: couples $(X_{t_i},X_{t_j})$, données et SBTS (figure 2 de l'article).}\label{fig:ar}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{fig_garch.pdf}
+\caption{GARCH (figures 3 à 5 de l'article). En bas à gauche~: $p$-valeurs KS du SBTS contre l'échantillon d'entraînement et contre un échantillon frais~; au centre~: écart de corrélation entre $X_{t_i}$ et les autres dates.}\label{fig:garch}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{fBM, $H=0{,}1$~: indice de Hurst estimé (moyenne et écart-type sur des lots de 50 trajectoires), erreur relative de covariance, part des trajectoires rencontrant un voisinage vide, distance au plus proche (générées / fraîches).}\label{tab:fbm}
+\tab{tab_fbm}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{fig_fbm.pdf}
+\caption{fBM (figures 7 et 8 de l'article)~: covariances, variation quadratique, et part des trajectoires sans voisin à chaque date.}\label{fig:fbm}
+\end{figure}
+
+\begin{table}[H]\centering\footnotesize
+\caption{Dégénérescence et mémorisation ($M=1000$, $N=60$, échantillonneur exact). ESS~: moyenne pour $i\ge10$~; chang.~: part des dates où la trajectoire d'entraînement suivie change~; DCR~: rapport aux trajectoires fraîches~; CRPS~: rapport à la vraie loi conditionnelle~; struct.~: autocorrélation des carrés (GARCH, ARCH) ou erreur relative de covariance (fBM)~; réf.~: valeur dans le vrai modèle (pour le fBM, erreur d'un échantillon frais de même taille).}\label{tab:dimension}
+\fittab{tab_dimension}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\textwidth]{fig_dimension.pdf}
+\caption{De gauche à droite~: taille effective le long de la trajectoire selon l'ordre markovien $K$ (GARCH)~; distance au plus proche des trajectoires fraîches, générées avec les réglages de l'article, et générées avec $(h^*,K^*)$~; CRPS hors échantillon rapporté à la vraie loi en fonction de $h$ et de $K$ (ARCH(2) marqué, fBM).}\label{fig:dimension}
+\end{figure}
+
+\begin{table}[H]\centering\footnotesize
+\caption{Couverture profonde sur un marché de Heston. Colonnes 2 à 4~: rendements d'entraînement (variance rapportée aux données, excès de kurtosis, écart-type entre fenêtres de la volatilité réalisée, en points). Colonnes 5 à 8~: prime apprise et erreur de couverture sur $20\,000$ fenêtres du vrai modèle, en \% de $S_0$, moyennes sur trois graines d'entraînement.}\label{tab:hedging}
+\fittab{tab_hedging}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.96\textwidth]{fig_hedging.pdf}
+\caption{Marché de Heston. Gauche~: variance des rendements à chaque date de la fenêtre, rapportée aux données. Centre~: loi de la volatilité réalisée sur 60 jours. Droite~: erreur de couverture sur le jeu de test.}\label{fig:hedging}
+\end{figure}
+
+\clearpage
+\section*{Annexe B --- Code et reproduction}
+Dépôt~: \texttt{sbts-map552} (voir \texttt{README.md}). Toutes les figures, tous les tableaux et tous les nombres de ce rapport
+sont régénérés par
+\begin{verbatim}
+pip install -r requirements.txt
+python run_all.py            # environ 20 minutes sur 2 coeurs, sorties dans results/
+make report slides           # recompile le rapport et les transparents
+\end{verbatim}
+Les sources \LaTeX{} lisent \texttt{results/tables/*.tex}, \texttt{results/numbers/*.tex} et \texttt{results/figures/*.pdf}~;
+aucun résultat n'est saisi à la main. Correspondance~: tableaux~\ref{tab:validation}--\ref{tab:euler} et
+figure~\ref{fig:validation}~: \texttt{exp04\_validation.py}~; tableau~\ref{tab:ar} et figure~\ref{fig:ar}~:
+\texttt{exp01\_ar\_toy.py}~; figure~\ref{fig:garch}~: \texttt{exp02\_garch.py}~; tableau~\ref{tab:fbm} et
+figure~\ref{fig:fbm}~: \texttt{exp03\_fbm.py}~; tableau~\ref{tab:dimension} et figure~\ref{fig:dimension}~:
+\texttt{exp05\_dimension.py}~; tableau~\ref{tab:hedging} et figure~\ref{fig:hedging}~: \texttt{exp06\_hedging.py}.
+Les versions des bibliothèques et les durées sont dans \texttt{results/manifest.json}.
+
+\medskip\noindent\textbf{Cœur de l'algorithme 1} (extrait simplifié de \texttt{sbts/core.py}, un intervalle $[t_i,t_{i+1})$)~:
+{\small
+\begin{verbatim}
+base = log_hist + sqdist(x_i, Xn) / (2 * dt)     # log des poids w_m, plus le terme constant de log F_i
+y = x_i.copy()
+for k in range(n_euler):
+    tau = dt - k * ds                            # t_{i+1} - t, avec ds = dt / n_euler
+    logw = base - sqdist(y, Xn) / (2 * tau)      # log(w_m F_i), tableau (P, M)
+    w = np.exp(logw - logw.max(axis=1, keepdims=True))        # normalisation par le maximum
+    mean_next = (w @ Xn) / w.sum(axis=1, keepdims=True)       # moyenne ponderee des X^m_{t_{i+1}}
+    y = y + (mean_next - y) / tau * ds + np.sqrt(ds) * rng.standard_normal(y.shape)
+\end{verbatim}}
+\noindent\textbf{Échantillonneur exact} (proposition~\ref{prop:ponts})~: le même calcul de \texttt{log\_hist}, puis un tirage de
+$m$ selon les poids normalisés et \texttt{x\_next = Xn[m]}.
+\end{document}

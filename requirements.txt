@@ -1,0 +1,7 @@
+# Versions used to produce the committed results are recorded in results/manifest.json.
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+# Optional, only for scripts/real_data.py (not used in the report):
+# yfinance>=0.2.40

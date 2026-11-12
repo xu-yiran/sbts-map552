@@ -1,0 +1,18 @@
+{
+ "FBMtime": 59.09698534011841,
+ "FBMhurstSmall": 0.10722053312460322,
+ "FBMhurstStdSmall": 0.004858156306324688,
+ "FBMemptySmall": 13.5,
+ "FBMdcrSmall": 0.12918218804615172,
+ "FBMessSmall": 0.984,
+ "FBMcovSmall": 0.1259191312015888,
+ "FBMhurstLarge": 0.10084235137704886,
+ "FBMhurstStdLarge": 0.003857189049508641,
+ "FBMemptyLarge": 0.0,
+ "FBMdcrLarge": 0.1364047059355874,
+ "FBMessLarge": 1.0,
+ "FBMcovLarge": 0.08593144542317901,
+ "FBMdcrFresh": 4.854134418905384,
+ "FBMhurstData": 0.10034111861800285,
+ "_seconds": 119.3
+}

@@ -1,0 +1,110 @@
+"""Shared helpers for the experiment scripts: output folders, figure style, LaTeX output.
+
+Every figure, table and number quoted in the report and in the slides is written
+by the scripts of ``experiments/`` through these helpers:
+
+    results/figures/<name>.pdf (+ .png)   figures
+    results/tables/<name>.tex (+ .csv)    tables (\\input in the LaTeX sources)
+    results/numbers/<script>.tex          \\newcommand macros for numbers quoted in the text
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+FIG_DIR, TAB_DIR, NUM_DIR, LOG_DIR = (RESULTS / s for s in ("figures", "tables", "numbers", "logs"))
+
+# colours: data (blue), SBTS (orange), reference / truth (grey), accents
+C_DATA, C_SBTS, C_REF, C_ALT, C_ALT2 = "#1f4e79", "#d95f02", "#6b6b6b", "#1b9e77", "#7570b3"
+
+
+def setup(description: str = ""):
+    """Parse ``--quick``, create the output folders and set the figure style.
+
+    With ``--quick`` the outputs go to results_quick/ instead of results/, so that a quick
+    check of the pipeline never overwrites the numbers quoted in the report.
+    """
+    global RESULTS, FIG_DIR, TAB_DIR, NUM_DIR, LOG_DIR
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--quick", action="store_true", help="smaller samples, outputs in results_quick/ (a few minutes in total)")
+    args = parser.parse_args()
+    if args.quick:
+        RESULTS = ROOT / "results_quick"
+        FIG_DIR, TAB_DIR, NUM_DIR, LOG_DIR = (RESULTS / s for s in ("figures", "tables", "numbers", "logs"))
+    for d in (FIG_DIR, TAB_DIR, NUM_DIR, LOG_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update({
+        "figure.dpi": 110, "savefig.dpi": 200, "font.size": 9, "axes.titlesize": 9.5,
+        "axes.labelsize": 9, "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
+        "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
+        "grid.alpha": 0.25, "grid.linewidth": 0.6, "lines.linewidth": 1.4,
+        "legend.frameon": False, "font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
+        "pdf.fonttype": 42,
+    })
+    return args
+
+
+def save_fig(fig, name: str):
+    """Save a figure as PDF (for LaTeX) and PNG (for a quick look)."""
+    fig.savefig(FIG_DIR / f"{name}.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / f"{name}.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fr(x, nd: int = 3) -> str:
+    """Number with nd decimals and a French decimal comma, usable in text and math mode."""
+    if x is None or (isinstance(x, float) and not np.isfinite(x)):
+        return "--"
+    return f"{x:.{nd}f}".replace(".", "{,}")
+
+
+def save_table(name: str, header, rows, colspec: str | None = None):
+    """Write a booktabs tabular (results/tables/<name>.tex) and a CSV copy.
+
+    header : list of column titles (LaTeX); rows : list of lists of strings (LaTeX cells).
+    The .tex file only contains the tabular environment: captions live in the report.
+    """
+    colspec = colspec or ("l" + "r" * (len(header) - 1))
+    minus = lambda c: f"${c}$" if re.fullmatch(r"-\d+(\{,\}\d+)?", str(c)) else c  # noqa: E731  true minus sign
+    rows = [r if r == "---" else [minus(c) for c in r] for r in rows]
+    lines = [f"\\begin{{tabular}}{{{colspec}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
+    for r in rows:
+        lines.append("\\midrule" if r == "---" else " & ".join(str(c) for c in r) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", ""]
+    (TAB_DIR / f"{name}.tex").write_text("\n".join(lines), encoding="utf-8")
+    plain = lambda s: str(s).replace("{,}", ".").replace("$", "").replace("\\", "")  # noqa: E731
+    csv = [";".join(plain(c) for c in header)] + [";".join(plain(c) for c in r) for r in rows if r != "---"]
+    (TAB_DIR / f"{name}.csv").write_text("\n".join(csv) + "\n", encoding="utf-8")
+
+
+class Numbers:
+    """Collects the numbers quoted in the text and writes them as LaTeX macros."""
+
+    def __init__(self, script: str):
+        self.script, self.macros, self.raw, self.t0 = script, {}, {}, time.time()
+
+    def add(self, name: str, value, nd: int = 3):
+        """Define \\<name>; `name` must contain letters only (LaTeX macro name)."""
+        if not name.isalpha():
+            raise ValueError(f"macro name {name!r} must contain letters only")
+        self.macros[name] = value if isinstance(value, str) else (str(value) if isinstance(value, (int, np.integer)) else fr(float(value), nd))
+        self.raw[name] = value if isinstance(value, str) else float(value)
+
+    def save(self):
+        lines = [f"% generated by experiments/{self.script}.py -- do not edit"]
+        lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in self.macros.items()]
+        (NUM_DIR / f"{self.script}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.raw["_seconds"] = round(time.time() - self.t0, 1)
+        (LOG_DIR / f"{self.script}.json").write_text(json.dumps(self.raw, indent=1), encoding="utf-8")
+        print(f"[{self.script}] done in {self.raw['_seconds']} s")

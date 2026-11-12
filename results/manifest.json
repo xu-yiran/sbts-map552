@@ -1,0 +1,17 @@
+{
+ "quick": false,
+ "timings_seconds": {
+  "exp01_ar_toy": 70.3,
+  "exp02_garch": 62.2,
+  "exp03_fbm": 120.5,
+  "exp04_validation": 72.5,
+  "exp05_dimension": 118.4,
+  "exp06_hedging": 617.8
+ },
+ "total_seconds": 1061.7,
+ "python": "3.13.17",
+ "numpy": "2.5.3",
+ "scipy": "1.18.1",
+ "matplotlib": "3.11.2",
+ "platform": "Linux-6.18.44-fc-v338-x86_64-with-glibc2.39"
+}

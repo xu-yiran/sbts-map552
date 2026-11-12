@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+# LaTeX build files (the PDFs themselves are kept)
+*.aux
+*.log
+*.out
+*.nav
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# optional real-data outputs
+results/real/
+data/
+# outputs of `python run_all.py --quick`
+results_quick/

@@ -1,0 +1,5 @@
+;widehat H;écart-type;erreur cov.;noyau vide (,%);DCR gén. / frais
+article (h=0.05);0.102;0.003;--;--;--
+données fBM;0.100;0.004;0.061;--;--
+SBTS, h=0.05;0.107;0.005;0.126;13.5;0.13 / 4.85
+SBTS, h=0.10;0.101;0.004;0.086;0.0;0.14 / 4.85

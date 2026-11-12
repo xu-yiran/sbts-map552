@@ -1,0 +1,6 @@
+contrôle;attendu;obtenu
+données browniennes : mathrm{Var}(X_{t_i})/t_i;1;0.93 à 1.02
+prop.~2 : fréquences de sélection, écart max.;0;0.003
+prop.~2 : écart-type du résidu d'Euler /sqrt{delta};1;1.006
+Euler contre exact (AR) : plus petite p-valeur KS;>0.05;0.65
+prop.~3 : variance d'Euler /s^2 (N^pi=100);1.280;1.290
