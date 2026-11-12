@@ -1,9 +1,9 @@
 {
- "ARtime": 3.0062756538391113,
+ "ARtime": 1.9211461544036865,
  "ARpOne": 0.9136894237272155,
  "ARpTwo": 0.9136894237272155,
  "ARpThree": 0.8881734182535203,
- "ARcorrMax": 0.02526812869710049,
+ "ARcorrMax": 0.025268128697101266,
  "ARpAnchorOne": "0{,}914",
  "ARpAnchorTwo": "0{,}004",
  "ARpAnchorThree": "<0{,}001",
@@ -13,7 +13,7 @@
  "ARpExactFreshMean": 0.3219108081032306,
  "ARrejTrain": 0.0,
  "ARrejFresh": 21.666666666666668,
- "ARcorrMaxMean": 0.02282211573806193,
+ "ARcorrMaxMean": 0.022822115738062025,
  "ARrejCopy": 15.777777777777777,
- "_seconds": 68.9
+ "_seconds": 47.3
 }
