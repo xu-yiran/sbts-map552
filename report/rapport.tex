@@ -86,7 +86,8 @@ l'échelle des données ne sont donc pas neutres (voir~\S\ref{sec:limites}).
 une martingale positive issue de $1$~; la représentation des martingales browniennes (cours, th.~7.18, version localisée)
 donne $D_t=1+\int_0^t\eta_s\cdot dX_s$ pour un processus prévisible $\eta$. Comme $D_t>0$ pour tout $t\le T$, $\PP$-p.s., le
 processus $\alpha:=\eta/D$ vérifie $dD_t=D_t\,\alpha_t\cdot dX_t$ et $D=\mathcal E\big(\int\alpha\cdot dX\big)$, $\PP$-p.s. Puisque $D$
-est une vraie martingale, la preuve du théorème de Girsanov s'applique sans condition de Novikov (cours, prop.~7.20)~:
+est une vraie martingale, la preuve du théorème de Girsanov (cours, th.~7.9 et 7.12) s'applique sans condition de Novikov,
+comme dans celle de la prop.~7.20, en arrêtant aussi aux temps $\inf\{t:D_t\le1/n\}$~:
 $dX_t=\alpha_t\,dt+dW^{\PP}_t$ sous $\PP$, et, par localisation (cours, prop.~4.20 et 4.22), $H(\PP|\W)=\E_{\PP}\big[\tfrac12\int_0^T|\alpha_t|^2dt\big]$.
 Réciproquement, une dérive d'énergie finie définit une loi $\PP\ll\W$ de même entropie. Le problème \eqref{eq:sbts} équivaut
 donc à minimiser l'énergie $J(\alpha)=\E_{\PP}[\frac12\int_0^T|\alpha_t|^2dt]$ sous les contraintes $dX_t=\alpha_t\,dt+dW^{\PP}_t$,
@@ -269,7 +270,7 @@ estimons $\hat H=\FBMhurstSmall\pm\FBMhurstStdSmall$ avec $h=0{,}05$ (article~: 
 $\FBMhurstLarge\pm\FBMhurstStdLarge$ avec la valeur $h=0{,}1$ du notebook officiel~; avec $h=0{,}05$,
 $\FBMemptySmall\,\%$ des trajectoires rencontrent au moins une fois un voisinage vide et font alors un pas brownien, trop
 petit, ce qui réduit la variation quadratique et tire $\hat H$ vers le haut. Les temps de calcul ($\ARtime$~s, $\GARCHtime$~s et $\FBMtime$~s pour $1000$
-trajectoires, deux cœurs) sont comparables à ceux de l'article. Nous n'avons pas reproduit la comparaison avec TimeGAN du
+trajectoires, sur un Apple M1 Max) sont plus courts que ceux de l'article, obtenus sur deux cœurs. Nous n'avons pas reproduit la comparaison avec TimeGAN du
 \S5.3, qui demande d'entraîner ce modèle.
 
 \paragraph{Deux réserves.} Ces accords sont en partie mécaniques. D'abord, par la conséquence (ii), l'échantillon généré
@@ -462,7 +463,7 @@ Dépôt~: \texttt{sbts-map552} (voir \texttt{README.md}). Toutes les figures, to
 sont régénérés par
 \begin{verbatim}
 pip install -r requirements.txt
-python run_all.py            # environ 20 minutes sur 2 coeurs, sorties dans results/
+python run_all.py            # environ 15 minutes (Apple M1 Max), sorties dans results/
 make report slides           # recompile le rapport et les transparents
 \end{verbatim}
 Les sources \LaTeX{} lisent \texttt{results/tables/*.tex}, \texttt{results/numbers/*.tex} et \texttt{results/figures/*.pdf}~;

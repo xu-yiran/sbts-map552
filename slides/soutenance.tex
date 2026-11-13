@@ -184,7 +184,7 @@ Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu 
 \item La vraie loi est connue~: échantillons «~frais~», lois conditionnelles exactes, prix de Black--Scholes.
 \item Couverture profonde sur marché de Black--Scholes~: prime apprise $\HEDbsPremium$, prix exact $\HEDbsPrice$~;
 écart-type de l'erreur $\HEDbsStd$, delta $\HEDbsDeltaStd$.
-\item \texttt{python run\_all.py} régénère toutes les figures et tous les tableaux (20 min)~; 10 tests unitaires.
+\item \texttt{python run\_all.py} régénère toutes les figures et tous les tableaux (15 min)~; 10 tests unitaires.
 \end{itemize}
 \end{column}
 \begin{column}{0.50\textwidth}
@@ -210,7 +210,7 @@ Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu 
 \item corrélations et variation quadratique reproduites
 \end{itemize}
 \vspace{5pt}
-{\small Temps pour 1000 trajectoires~: $\ARtime$~s (AR), $\GARCHtime$~s (GARCH), deux cœurs.\par}
+{\small Temps pour 1000 trajectoires~: $\ARtime$~s (AR), $\GARCHtime$~s (GARCH), Apple M1 Max.\par}
 \end{column}
 \begin{column}{0.67\textwidth}
 \includegraphics[width=\linewidth]{fig_garch.pdf}
@@ -346,7 +346,7 @@ fenêtres glissantes d'une seule trajectoire de dix ans (rendements). Test~: $20
 \begin{enumerate}\setlength{\itemsep}{3pt}
 \item $D_t=\E_{\W}[d\PP/d\W\,|\,\mathcal F_t]$ est une martingale, strictement positive $\PP$-p.s. (une martingale positive qui touche $0$ y reste).
 \item Représentation des martingales browniennes (cours, th.~7.18, localisée)~: $dD_t=\eta_t\cdot dX_t$. On pose $\alpha=\eta/D$.
-\item $D=\mathcal E(\int\alpha\cdot dX)$ est une vraie martingale~: la preuve de Girsanov s'applique sans Novikov (cours, prop.~7.20).
+\item $D=\mathcal E(\int\alpha\cdot dX)$ est une vraie martingale~: la preuve de Girsanov (cours, th.~7.9 et 7.12) s'applique sans Novikov, comme dans celle de la prop.~7.20, en arrêtant aussi quand $D\le1/n$.
 \item $\ln D_T=\int_0^T\alpha_t\cdot dW^{\PP}_t+\frac12\int_0^T|\alpha_t|^2dt$~; on prend l'espérance sous $\PP$ après localisation
 (cours, prop.~4.20 et 4.22).
 \end{enumerate}
@@ -404,7 +404,7 @@ $v_0$ dans la loi stationnaire~; fenêtres glissantes de 60 jours\\
 \vspace{6pt}
 \begin{itemize}\setlength{\itemsep}{3pt}
 \item Aucune donnée externe~; graines fixées dans chaque script~; versions enregistrées dans \texttt{results/manifest.json}.
-\item \texttt{python run\_all.py}~: six scripts, environ 20 minutes sur deux cœurs~; les sources \LaTeX{} lisent les tableaux et
+\item \texttt{python run\_all.py}~: six scripts, environ 15 minutes sur un Apple M1 Max~; les sources \LaTeX{} lisent les tableaux et
 les nombres produits.
 \item Données réelles (Yahoo Finance)~: script optionnel \texttt{scripts/real\_data.py}, non utilisé ici.
 \end{itemize}

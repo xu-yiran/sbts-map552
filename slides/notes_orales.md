@@ -28,7 +28,8 @@ Chacun doit pouvoir répondre sur l'ensemble (énoncé, §4.1).
 
 | Question | Réponse courte | Où |
 |---|---|---|
-| Pourquoi H(P\|W) = E[½∫\|α\|²dt] ? | processus de densité, représentation des martingales (cours th. 7.18), Girsanov sans Novikov (prop. 7.20), localisation | annexe 1 |
+| Pourquoi H(P\|W) = E[½∫\|α\|²dt] ? | processus de densité, représentation des martingales (cours th. 7.18), Girsanov sans Novikov (cours th. 7.9 et 7.12, comme dans la preuve de la prop. 7.20), localisation | annexe 1 |
+| Le cours suppose les mesures équivalentes ; ici seulement P ≪ W ? | D > 0 sur [0, T] P-p.s. (une martingale positive qui touche 0 y reste, et P(D_T = 0) = 0). On arrête aussi en inf{t : D_t ≤ 1/n} : sous P ces temps valent T pour n grand, et la preuve de Girsanov passe telle quelle | annexe 1 |
 | Et la réciproque (une dérive d'énergie finie donne P ≪ W) ? | temps d'arrêt τ_n, Girsanov sur [0, τ_n], puis n → ∞ | annexe 1 |
 | Pourquoi la solution est-elle unique ? | pour tout P admissible, P ≪ P* avec dP/dP* = L/ρ(π), et en coupant ln L = ln(L/ρ(π)) + ln ρ(π) on obtient H(P\|W) = H(P\|P*) + H(P*\|W) ; égalité ssi P = P* (Jensen strict pour x ln x). L'article passe par Jensen sur la formulation par contrôle, qui donne l'optimalité | transparent 3, annexe 1 |
 | Pourquoi des ponts browniens ? | sous W, X = interpolation linéaire des observations + ponts β^(i) (nuls aux deux bouts), indépendants entre eux et de π (cours, prop. 3.8 et 3.14, accroissements indépendants). La densité ρ(π) ne touche que π : E_{P*}[f(π) g(β)] = ∫f dμ · E_W[g(β)], donc sous P* on a π ~ μ et les β^(i) gardent leur loi et leur indépendance | transparent 3 |

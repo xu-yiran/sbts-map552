@@ -1,4 +1,4 @@
-# Regenerate everything from scratch:  make all   (about 20 minutes on 2 cores, then LaTeX)
+# Regenerate everything from scratch:  make all   (about 15 minutes on an Apple M1 Max, then LaTeX)
 PY ?= python3
 # Engine: XeLaTeX by default; "-pdf" (pdfLaTeX) and "-lualatex" also work with a full TeX Live.
 ENGINE ?= -xelatex
@@ -11,7 +11,7 @@ all: results report slides
 results:            ## every figure, table and number of the report -> results/
 	$(PY) run_all.py
 
-quick:              ## same pipeline with small samples -> results_quick/ (about 3 minutes)
+quick:              ## same pipeline with small samples -> results_quick/ (about 4 minutes)
 	$(PY) run_all.py --quick
 
 report:             ## report/rapport.pdf (reads results/)

@@ -42,11 +42,11 @@ NumPy (`sbts/hedging.py`), gradient vérifié par différences finies dans les t
 ## Tout régénérer
 
 ```bash
-python run_all.py            # calcul complet : environ 20 min sur 2 cœurs -> results/
+python run_all.py            # calcul complet : environ 15 min sur un Apple M1 Max -> results/
 make report slides           # recompile report/rapport.pdf et slides/soutenance.pdf (latexmk + XeLaTeX ; pdfLaTeX et LuaLaTeX conviennent aussi)
 ```
 
-`make all` enchaîne les deux. Pour vérifier la chaîne sans attendre : `python run_all.py --quick` (environ 3 min,
+`make all` enchaîne les deux. Pour vérifier la chaîne sans attendre : `python run_all.py --quick` (environ 4 min,
 petits échantillons). Les sorties rapides vont dans `results_quick/` et ne modifient donc pas les nombres du rapport.
 Un script peut être lancé seul : `python experiments/exp03_fbm.py`.
 
@@ -56,16 +56,16 @@ Les sources LaTeX ne contiennent aucun résultat numérique écrit à la main : 
 
 | Élément du rapport | Script | Sorties dans `results/` | Durée |
 |---|---|---|---|
-| Tableau 3 (contrôles de validation), tableau 4 (biais d'Euler), figure 1 | `experiments/exp04_validation.py` | `tab_validation`, `tab_euler_bias`, `fig_validation` | 70 s |
-| Tableau 5 (AR, tableaux 1–2 de l'article), figure 2 | `experiments/exp01_ar_toy.py` | `tab_ar_marginals`, `tab_ar_corr`, `fig_ar_pairs` | 70 s |
-| Figure 3 (GARCH, figures 3–5 de l'article) | `experiments/exp02_garch.py` | `fig_garch` | 60 s |
-| Tableau 6 et figure 4 (fBM, figures 6–8 de l'article) | `experiments/exp03_fbm.py` | `tab_fbm`, `fig_fbm` | 120 s |
-| Tableau 7 et figure 5 (dégénérescence, mémorisation, choix de `h` et `K`) | `experiments/exp05_dimension.py` | `tab_dimension`, `fig_dimension` | 120 s |
-| Tableau 8 et figure 6 (couverture profonde sur marché simulé) | `experiments/exp06_hedging.py` | `tab_hedging`, `fig_hedging` | 620 s |
+| Tableau 3 (contrôles de validation), tableau 4 (biais d'Euler), figure 1 | `experiments/exp04_validation.py` | `tab_validation`, `tab_euler_bias`, `fig_validation` | 52 s |
+| Tableau 5 (AR, tableaux 1–2 de l'article), figure 2 | `experiments/exp01_ar_toy.py` | `tab_ar_marginals`, `tab_ar_corr`, `fig_ar_pairs` | 48 s |
+| Figure 3 (GARCH, figures 3–5 de l'article) | `experiments/exp02_garch.py` | `fig_garch` | 36 s |
+| Tableau 6 et figure 4 (fBM, figures 6–8 de l'article) | `experiments/exp03_fbm.py` | `tab_fbm`, `fig_fbm` | 65 s |
+| Tableau 7 et figure 5 (dégénérescence, mémorisation, choix de `h` et `K`) | `experiments/exp05_dimension.py` | `tab_dimension`, `fig_dimension` | 90 s |
+| Tableau 8 et figure 6 (couverture profonde sur marché simulé) | `experiments/exp06_hedging.py` | `tab_hedging`, `fig_hedging` | 587 s |
 
 Les tableaux 1 et 2 du rapport (réglages et modèles simulés) sont descriptifs et écrits dans `report/rapport.tex`.
-Les durées sont celles de `results/manifest.json`, arrondies (2 cœurs), qui enregistre aussi les versions de Python et des
-bibliothèques utilisées pour les résultats fournis.
+Les durées sont celles de `results/manifest.json` (Apple M1 Max, 64 Go de mémoire), arrondies à la seconde ; ce fichier
+enregistre aussi les versions de Python et des bibliothèques utilisées pour les résultats fournis.
 
 ## Organisation
 
