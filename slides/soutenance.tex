@@ -419,7 +419,7 @@ les nombres produits.
 volatiles, la variance décroît de $\HEDvarFirstExact$ à $\HEDvarLastExact$ le long de la fenêtre.
 \item Le bruit d'Euler rétablit la variance ($\HEDVarEuler$) mais il est gaussien~: kurtosis $\HEDKurtEuler$ contre $\HEDKurtData$.
 \item Choix par CRPS ($h^*=\HEDhStar$, $K^*=\HEDkStar$)~: variance $\HEDVarTuned$, kurtosis $\HEDKurtTuned$, erreur $\HEDRmseTuned$.
-\item Le prix quadratique n'est pas un prix risque-neutre~: il dépend de la loi des données d'entraînement.
+\item Dérive nulle~: la prime quadratique estime l'espérance du payoff sous la loi d'entraînement~; elle dépend donc de cette loi.
 \end{itemize}
 \end{frame}
 
