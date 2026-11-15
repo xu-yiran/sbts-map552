@@ -19,3 +19,7 @@ results/real/
 data/
 # outputs of `python run_all.py --quick`
 results_quick/
+
+# macOS et XeLaTeX
+.DS_Store
+*.xdv
