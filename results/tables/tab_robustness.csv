@@ -1,0 +1,6 @@
+données d'entraînement;RMSE;min à max;mieux que les données;|moyenne|;écart-type;écart à Delta_{mathrm{BS}}
+fenêtres de données;1.51;1.40 à 2.83;--;0.27;1.46;0.070
+SBTS, algorithme 1;1.42;1.39 à 1.50;8 / 10;0.08;1.42;0.030
+SBTS exact, mêmes réglages;1.77;1.60 à 1.97;1 / 10;0.82;1.57;0.069
+SBTS exact, (h^*,K^*);1.44;1.39 à 1.53;8 / 10;0.23;1.41;0.028
+delta de Black--Scholes (vol. d'entraînement);1.42;1.40 à 1.66;7 / 10;0.27;1.40;0

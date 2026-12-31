@@ -97,7 +97,7 @@ sources = [  # label, returns (n, N+1), training prices
     ("fenêtres de données", R_tr, S_tr),
     ("SBTS, algorithme 1", euler.paths, None),
     ("SBTS exact, mêmes réglages", exact.paths, None),
-    (f"SBTS exact, $h={fr(h_star, 3)}$, $K=${'tout' if K_star is None else K_star}", tuned.paths, None),
+    (f"SBTS exact, $h={fr(h_star, 3)}$, " + ("tout le passé" if K_star is None else f"$K={K_star}$"), tuned.paths, None),
 ]
 rows, pnls, stats = [], {}, {}
 for tag, (label, R, S) in zip(["Oracle", "Data", "Euler", "Exact", "Tuned"], sources):

@@ -1,5 +1,5 @@
 {
- "FBMtime": 31.745826959609985,
+ "FBMtime": 33.04537808895111,
  "FBMhurstSmall": 0.1072205331246032,
  "FBMhurstStdSmall": 0.004858156306324677,
  "FBMemptySmall": 13.5,
@@ -14,5 +14,5 @@
  "FBMcovLarge": 0.08593144542317907,
  "FBMdcrFresh": 4.854134418905389,
  "FBMhurstData": 0.10034111861800284,
- "_seconds": 64.2
+ "_seconds": 66.8
 }

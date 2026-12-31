@@ -1,7 +1,7 @@
 """Regenerate every figure, table and number of the report and of the slides.
 
-    python run_all.py            full run (about 15 minutes on an Apple M1 Max), outputs in results/
-    python run_all.py --quick    smaller samples (about 4 minutes), outputs in results_quick/:
+    python run_all.py            full run (about 65 minutes on an Apple M1 Max), outputs in results/
+    python run_all.py --quick    smaller samples (a few minutes), outputs in results_quick/:
                                  checks the pipeline without touching the numbers of the report
     python run_all.py --only exp01_ar_toy exp04_validation      run some scripts only
 
@@ -16,7 +16,8 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent
-SCRIPTS = ["exp01_ar_toy", "exp02_garch", "exp03_fbm", "exp04_validation", "exp05_dimension", "exp06_hedging"]
+SCRIPTS = ["exp01_ar_toy", "exp02_garch", "exp03_fbm", "exp04_validation", "exp05_dimension", "exp06_hedging",
+           "exp07_robustness"]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -31,13 +32,14 @@ if __name__ == "__main__":
         subprocess.run(cmd, check=True, cwd=ROOT)
         timings[name] = round(time.time() - t0, 1)
     import numpy
+    import pandas
     import scipy
     import matplotlib
 
     manifest = dict(
         quick=args.quick, timings_seconds=timings, total_seconds=round(sum(timings.values()), 1),
         python=platform.python_version(), numpy=numpy.__version__, scipy=scipy.__version__,
-        matplotlib=matplotlib.__version__, platform=platform.platform(),
+        pandas=pandas.__version__, matplotlib=matplotlib.__version__, platform=platform.platform(),
     )
     out = ROOT / ("results_quick" if args.quick else "results")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))

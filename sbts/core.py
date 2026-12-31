@@ -21,8 +21,8 @@ data : array of shape (M, N+1) or (M, N+1, d).
        Column 0 is the common starting value x_0 (0 in the paper);
        columns 1..N are the observations X_{t_1}, ..., X_{t_N}.
 dt   : spacing Delta t = t_{i+1} - t_i of the (uniform) observation grid.
-       The law of the exact SBTS at the observation dates does not depend on it;
-       it only enters through the Euler step dt / n_euler (report, section 5).
+       While the past has a neighbour, the exact law at the observation dates does not
+       depend on it: it only enters through the Euler step dt / n_euler (report, sec. 5).
 """
 from __future__ import annotations
 

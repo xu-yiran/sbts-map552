@@ -53,6 +53,7 @@
 \input{../results/numbers/exp04_validation.tex}
 \input{../results/numbers/exp05_dimension.tex}
 \input{../results/numbers/exp06_hedging.tex}
+\input{../results/numbers/exp07_robustness.tex}
 
 \begin{document}
 
@@ -162,13 +163,14 @@ le pont brownien de $x_i$ à $X^m_{t_{i+1}}$.}
 {\small\textbf{Idée}~: $\hat a=\nabla\ln\hat h$, où $\hat h$ est une somme de noyaux de la chaleur~: c'est une $h$-transformée de Doob.\par}
 \vspace{5pt}
 \begin{itemize}\setlength{\itemsep}{3pt}
-\item \cle{Échantillonneur exact}~: tirer $m\sim(p_m)$, poser $x_{i+1}=X^m_{t_{i+1}}$. Coût $O(MN)$, sans Euler.
+\item \cle{Échantillonneur exact}~: tirer $m\sim(p_m)$, poser $x_{i+1}=X^m_{t_{i+1}}$. Coût $O(MN)$, sans Euler.\\
+{\small Ordre $K$~: bootstrap local (Paparoditis, Politis, 2002).}
 \item Toute valeur générée est une \cle{valeur d'entraînement}.
 \item Lois prédictives explicites~: évaluables hors échantillon sans simuler.
 \end{itemize}
 \end{column}
 \begin{column}{0.43\textwidth}
-\adjincludegraphics[width=\linewidth,trim={0 0 {.505\width} 0},clip]{fig_validation.pdf}\\[2pt]
+\adjincludegraphics[width=\linewidth,trim={0 0 {.492\width} 0},clip]{fig_validation.pdf}\\[2pt]
 {\footnotesize Douze trajectoires de l'algorithme 1 sur un intervalle, cinq valeurs d'entraînement (pointillés).
 Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu d'écart-type $\sqrt\delta$ (rapport $\VALresid$).\par}
 \end{column}
@@ -178,20 +180,24 @@ Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu 
 % ============================================================================================
 \begin{frame}{Données et validation}
 \begin{columns}[T,totalwidth=\textwidth]
-\begin{column}{0.47\textwidth}
-\begin{itemize}\setlength{\itemsep}{5pt}
+\begin{column}{0.48\textwidth}
+\begin{itemize}\setlength{\itemsep}{4pt}
 \item Données \cle{100\,\% synthétiques}, graines fixées~: AR, GARCH, ARCH(2), fBM (Cholesky), brownien, Black--Scholes, Heston.
 \item La vraie loi est connue~: échantillons «~frais~», lois conditionnelles exactes, prix de Black--Scholes.
-\item Couverture profonde sur marché de Black--Scholes~: prime apprise $\HEDbsPremium$, prix exact $\HEDbsPrice$~;
-écart-type de l'erreur $\HEDbsStd$, delta $\HEDbsDeltaStd$.
-\item \texttt{python run\_all.py} régénère toutes les figures et tous les tableaux (15 min)~; 10 tests unitaires.
 \end{itemize}
 \end{column}
-\begin{column}{0.50\textwidth}
-\centering{\footnotesize\textbf{Contrôles à réponse connue}}\\[4pt]
-\resizebox{\linewidth}{!}{\tab{tab_validation}}
+\begin{column}{0.48\textwidth}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Couverture profonde sur marché de Black--Scholes~: prime apprise $\HEDbsPremium$, prix exact $\HEDbsPrice$~;
+écart-type de l'erreur $\HEDbsStd$, delta $\HEDbsDeltaStd$.
+\item \texttt{python run\_all.py} régénère toutes les figures et tous les tableaux~; 10 tests unitaires.
+\end{itemize}
 \end{column}
 \end{columns}
+\vspace{8pt}
+\centering{\small\textbf{Contrôles à réponse connue}\par}
+\vspace{4pt}
+\resizebox{0.80\textwidth}{!}{\tab{tab_validation}}
 \end{frame}
 
 % ============================================================================================
@@ -220,16 +226,16 @@ Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu 
 
 % ============================================================================================
 \begin{frame}{Reproduction : brownien fractionnaire, $H=0{,}1$ (\S5.5)}
-\centering\includegraphics[width=0.84\textwidth]{fig_fbm.pdf}
+\centering\includegraphics[width=0.80\textwidth]{fig_fbm.pdf}
 \vspace{2pt}
 \begin{columns}[T,totalwidth=\textwidth]
-\begin{column}{0.52\textwidth}
+\begin{column}{0.57\textwidth}
 \resizebox{\linewidth}{!}{\tab{tab_fbm}}
 \end{column}
-\begin{column}{0.45\textwidth}
+\begin{column}{0.40\textwidth}
 \begin{itemize}\setlength{\itemsep}{3pt}
 \item $\hat H=\FBMhurstSmall\pm\FBMhurstStdSmall$ avec $h=0{,}05$,\\ $\FBMhurstLarge\pm\FBMhurstStdLarge$ avec $h=0{,}1$ (notebook officiel)
-\item $h=0{,}05$~: $\FBMemptySmall\,\%$ des trajectoires sans voisin (pas brownien)
+\item $h=0{,}05$~: $\FBMemptySmall\,\%$ des trajectoires finissent sans voisin (pas browniens)
 \item résultats de l'article \cle{reproduits}
 \end{itemize}
 \end{column}
@@ -240,7 +246,7 @@ Fréquences d'arrivée conformes aux poids (écart max. $\VALselErr$)~; résidu 
 \begin{frame}{Limite 1 : fléau de la dimension, donc mémorisation}
 \begin{columns}[T,totalwidth=\textwidth]
 \begin{column}{0.50\textwidth}
-\adjincludegraphics[width=\linewidth,trim={0 0 {.492\width} 0},clip]{fig_dimension.pdf}\\[3pt]
+\adjincludegraphics[width=\linewidth,trim={0 0 {.5\width} 0},clip]{fig_dimension.pdf}\\[3pt]
 {\footnotesize GARCH, réglages de l'article. Gauche~: taille d'échantillon effective des poids. Droite~: distance à la
 trajectoire d'entraînement la plus proche (DCR).\par}
 \end{column}
@@ -249,7 +255,8 @@ trajectoire d'entraînement la plus proche (DCR).\par}
 \item À la date $t_i$ on conditionne par $i$ valeurs~: l'ESS passe de $\GARCHessOne$ ($t_1$) à $\GARCHessFive$ ($t_5$)
 puis $\GARCHessTen$ ($t_{10}$).
 \item Le générateur \cle{suit une trajectoire d'entraînement}~: il n'en change qu'à $\DIMswitchGarchPaper\,\%$ des dates.
-\item Trajectoires générées dix fois plus proches de l'entraînement que des trajectoires fraîches (DCR $\DIMdcrGarchPaper$).
+\item Trajectoires générées dix fois plus proches de l'entraînement que des trajectoires fraîches (DCR $\DIMdcrGarchPaper$)~;
+$\DIMemptyHeldGarch\,\%$ des passés frais n'ont aucun voisin.
 \item Test KS~: $\ARrejTrain\,\%$ de rejets contre l'entraînement, $\ARrejFresh\,\%$ contre un échantillon frais
 (copie pure~: $\ARrejCopy\,\%$).
 \end{itemize}
@@ -260,17 +267,24 @@ puis $\GARCHessTen$ ($t_{10}$).
 \end{frame}
 
 % ============================================================================================
-\begin{frame}{Tentative : choisir $(h,K)$ par un score hors échantillon}
-\begingroup\small Les lois prédictives à un pas sont explicites (proposition 2). On les note par le CRPS sur 300 trajectoires hors
-échantillon, sans simulation, pour 9 fenêtres $h$ et 6 ordres markoviens $K$~; la valeur 1 est celle de la vraie loi.\par\endgroup
-\vspace{4pt}
-\centering\resizebox{0.93\textwidth}{!}{\tab{tab_dimension}}
-\vspace{4pt}
-\begin{itemize}\setlength{\itemsep}{2pt}\small
-\item «~GARCH~» de l'article~: la sélection rééchantillonne les marginales. Coefficient ARCH effectif $\GARCHarchCoef$~: c'est presque un bruit blanc.
-\item ARCH(2) marqué~: plus de copie, mais autocorrélation des carrés $\DIMstructArchStar$ au lieu de $\DIMtruthArch$.
-\item fBM~: erreur de covariance $\DIMstructFbmStar$. \cle{Un petit $h$ recopie, un grand $h$ lisse}~: le problème n'est résolu qu'en partie.
+\begin{frame}{Tentative : choisir la fenêtre $h$ et l'ordre $K$ hors échantillon}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.53\textwidth}
+\adjincludegraphics[width=\linewidth,trim={{.503\width} 0 0 0},clip]{fig_dimension.pdf}\\[3pt]
+{\footnotesize Les $\DIMpairs$ couples $(h,K)$. Un bon réglage serait \textcolor{bleu}{\textbf{bleu}} (trajectoires nouvelles), à gauche
+(bonne loi à un pas) et sur le tiret (bonne structure). \textcolor{orange}{\textbf{Orange}}~: copie.\par}
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item \textbf{Sélection} ($\triangle$)~: CRPS minimal des lois prédictives à un pas, sans simulation. La copie disparaît, une partie de la
+structure aussi~: ce score voit mal la dépendance.
+\item \textbf{Compromis} ($\circ$)~: CRPS à $5\,\%$ près, puis structure la plus proche de l'entraînement.
+\item ARCH(2), markovien d'ordre 2~: \cle{le compromis convient}. CRPS $\DIMcrpsArchComp$, DCR $\DIMdcrArchComp$, autocorrélation
+des carrés $\DIMacfMeanComp$ (entraînement~: $\DIMacfMeanTrain$).
+\item fBM, qui dépend de tout son passé~: \cle{aucun couple ne convient}. Un petit $h$ recopie, un grand $h$ lisse.
 \end{itemize}
+\end{column}
+\end{columns}
 \end{frame}
 
 % ============================================================================================
@@ -282,14 +296,14 @@ puis $\GARCHessTen$ ($t_{10}$).
 avec $c=v/\delta$, $v=(1/s^2-1/\Delta t)^{-1}$.}
 \vspace{4pt}
 \begin{itemize}\setlength{\itemsep}{4pt}
-\item Le dernier pas d'Euler arrive sur la moyenne pondérée puis ajoute un bruit $\mathcal N(0,\delta)$~: fidèle seulement si $\delta\ll s^2$.
+\item Le dernier pas vise la moyenne pondérée puis ajoute un bruit $\mathcal N(0,\delta)$~: fidèle seulement si $\delta\ll s^2$.
 \item Réglages officiels pour AAPL ($\Delta t=2/252$, $\Npi=100$), volatilité $20\,\%$~: $\delta/s^2\approx0{,}5$,
 variance \cle{gonflée de 28\,\%} (théorie $\VALbiasTheory$, simulation $\VALbiasSim$).
-\item La loi exacte ne dépend pas de $\Delta t$. L'échantillonneur exact supprime le biais~: $\HEDtimeExact$~s au lieu de $\HEDtimeEuler$~s.
+\item L'échantillonneur exact supprime ce biais et prend $\HEDtimeExact$~s au lieu de $\HEDtimeEuler$~s. Sa loi ne dépend pas de $\Delta t$ tant qu'il y a un voisin.
 \end{itemize}
 \end{column}
 \begin{column}{0.44\textwidth}
-\adjincludegraphics[width=\linewidth,trim={{.51\width} 0 0 0},clip]{fig_validation.pdf}\\[2pt]
+\adjincludegraphics[width=\linewidth,trim={{.512\width} 0 0 0},clip]{fig_validation.pdf}\\[2pt]
 {\footnotesize Variance générée rapportée à $s^2$~: formule (trait plein) et algorithme 1 (points), sept valeurs de $\Npi$.\par}
 \end{column}
 \end{columns}
@@ -305,7 +319,9 @@ fenêtres glissantes d'une seule trajectoire de dix ans (rendements). Test~: $20
 \begin{itemize}\setlength{\itemsep}{2pt}\small
 \item Algorithme 1, réglages officiels~: erreur $\HEDRmseEuler$, mieux que les données ($\HEDRmseData$), oracle $\HEDRmseOracle$. Conforme au tableau 4 de l'article.
 \item Mais \cle{deux erreurs se compensent}~: sans le bruit d'Euler, la variance tombe à $\HEDVarExact$, la prime à $\HEDPremExact$ et l'erreur monte à $\HEDRmseExact$.
-\item Aucune variante ne reproduit la dispersion de la volatilité ($\HEDRvStdExact$ à $\HEDRvStdTuned$ points contre $\HEDRvStdData$).
+\item \cle{Répété sur $\ROBn$ marchés}~: l'algorithme 1 bat les données $\ROBwinsEuler$ fois (RMSE médiane $\ROBmedEuler$ contre $\ROBmedData$), mais sa couverture ne fait
+pas mieux que le delta de Black--Scholes (écart-type $\ROBpnlEuler$ contre $\ROBpnlBs$).
+\item La dispersion de la volatilité n'est pas reproduite ($\HEDRvStdExact$ à $\HEDRvStdTuned$ points contre $\HEDRvStdData$)~: la variance de Heston est latente.
 \end{itemize}
 \end{frame}
 
@@ -318,6 +334,7 @@ fenêtres glissantes d'une seule trajectoire de dix ans (rendements). Test~: $20
 \item dérive explicite, redémontrée et vérifiée numériquement
 \item aucun entraînement, calcul rapide
 \item résultats synthétiques de l'article reproduits
+\item processus de Markov d'ordre faible~: un réglage garde la structure sans copier, et on peut le choisir hors échantillon
 \end{itemize}
 \vspace{8pt}
 \textbf{\color{bleu}Ce que nous n'avons pas traité}
@@ -329,11 +346,12 @@ fenêtres glissantes d'une seule trajectoire de dix ans (rendements). Test~: $20
 \begin{column}{0.51\textwidth}
 \textbf{\color{orange}Ce qui limite}
 \begin{itemize}\setlength{\itemsep}{4pt}
-\item Le SBTS à noyau est un \cle{rééchantillonnage conditionnel} des données~: un petit $h$ recopie, un grand $h$ lisse.
+\item Le SBTS à noyau est un \cle{rééchantillonnage conditionnel} des données~: un petit $h$ recopie, un grand $h$ lisse~;
+si tout le passé compte (fBM), aucun réglage ne convient.
 \item La copie est invisible pour les métriques de l'article (KS, covariance, variation quadratique).
 \item Le «~GARCH~» de l'article est presque un bruit blanc~: il ne teste pas la dépendance temporelle.
 \item $\Delta t$ et $\Npi$ sont des hyperparamètres cachés (bruit d'Euler).
-\item En couverture, le bon résultat vient d'une compensation d'erreurs.
+\item En couverture, le bon résultat vient d'une compensation d'erreurs~; la couverture apprise ne dépasse pas le delta de Black--Scholes.
 \end{itemize}
 \end{column}
 \end{columns}
@@ -403,8 +421,8 @@ $v_0$ dans la loi stationnaire~; fenêtres glissantes de 60 jours\\
 \end{tabular}\par\endgroup
 \vspace{6pt}
 \begin{itemize}\setlength{\itemsep}{3pt}
-\item Aucune donnée externe~; graines fixées dans chaque script~; versions enregistrées dans \texttt{results/manifest.json}.
-\item \texttt{python run\_all.py}~: six scripts, environ 15 minutes sur un Apple M1 Max~; les sources \LaTeX{} lisent les tableaux et
+\item Dépôt~: \texttt{github.com/xu-yiran/sbts-map552}. Aucune donnée externe~; graines fixées dans chaque script~; versions dans \texttt{results/manifest.json}.
+\item \texttt{python run\_all.py}~: sept scripts, 65 minutes sur un Apple M1 Max~; les sources \LaTeX{} lisent les tableaux et
 les nombres produits.
 \item Données réelles (Yahoo Finance)~: script optionnel \texttt{scripts/real\_data.py}, non utilisé ici.
 \end{itemize}
@@ -465,6 +483,34 @@ $(\DIMmseHArch,\DIMmseKArch)$, $(\DIMmseHFbm,\DIMmseKFbm)$ pour GARCH, ARCH, fBM
 \item Un générateur qui rééchantillonne $M$ valeurs d'entraînement ajoute leur erreur d'échantillonnage~: la variance de
 l'écart des fonctions de répartition est de l'ordre de $3/M$ au lieu de $2/M$.
 \item Mesuré sur le modèle AR~: $\ARrejCopy\,\%$ de rejets pour une copie pure, $\ARrejFresh\,\%$ pour le SBTS, au seuil de $5\,\%$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Annexe -- choix de $(h,K)$ : les trois réglages}
+\centering\resizebox{0.92\textwidth}{!}{\tab{tab_dimension}}
+\vspace{4pt}
+\begin{itemize}\setlength{\itemsep}{2pt}\small
+\item Sélection~: CRPS minimal. Compromis~: parmi les couples à $5\,\%$ du minimum, structure la plus proche de l'échantillon d'entraînement
+(la vraie loi ne sert pas). Avec $2\,\%$ ou $10\,\%$, la conclusion est la même.
+\item Pourquoi le CRPS seul ne suffit pas~: pour l'ARCH(2), tirer les valeurs presque indépendamment ($h=1{,}6$, $K=1$) donne encore $\DIMcrpsIndep$.
+\item ARCH(2), $\DIMreps$ échantillons d'entraînement~: autocorrélation des carrés $\DIMacfMeanComp\pm\DIMacfStdComp$ (compromis), $\DIMacfMeanStar\pm\DIMacfStdStar$ (sélection),
+$\DIMacfMeanTrain\pm\DIMacfStdTrain$ (entraînement)~; au retard 2, $\DIMacfTwoComp$ contre $\DIMacfTwoTrain$.
+\item fBM~: les couples dont l'erreur de covariance est inférieure à $0{,}2$ ont un CRPS d'au moins $\DIMcrpsGoodCov$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Annexe -- couverture profonde : robustesse sur $\ROBn$ marchés}
+\centering\resizebox{0.95\textwidth}{!}{\tab{tab_robustness}}
+\vspace{5pt}
+\begin{itemize}\setlength{\itemsep}{3pt}\small
+\item Transparent 12 répété sur $\ROBn$ couples indépendants de trajectoires d'entraînement (dix ans) et de validation (quatre ans). Médianes, en \% de $S_0$,
+sur les mêmes $20\,000$ fenêtres de test.
+\item La compensation d'erreurs se retrouve~: variance générée rapportée aux données $\ROBvarEuler$ (algorithme 1), $\ROBvarExact$ (exact, mêmes réglages),
+$\ROBvarTuned$ (exact, $(h^*,K^*)$).
+\item Avec $(h^*,K^*)$, l'échantillonneur exact fait presque aussi bien que l'algorithme 1, sans bruit d'Euler.
+\item L'algorithme 1 a une prime stable~: d'un marché à l'autre, sa volatilité varie de $\ROBvolsdEuler$ point (écart-type) contre $\ROBvolsdData$ pour les données, car le bruit
+d'Euler ne dépend pas des données.
+\item Maximum $\ROBmaxData$ avec les données~: sur ce marché, le réseau extrapole mal hors de la plage de prix d'entraînement ($\ROBworstIn$ dans cette plage).
 \end{itemize}
 \end{frame}
 

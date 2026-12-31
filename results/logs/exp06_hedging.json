@@ -9,8 +9,8 @@
  "HEDhStar": 0.02,
  "HEDkStar": "2",
  "HEDcrpsGain": 1.7617023807588228,
- "HEDtimeEuler": 245.159930229187,
- "HEDtimeExact": 9.362720727920532,
+ "HEDtimeEuler": 237.9949929714203,
+ "HEDtimeExact": 9.248286962509155,
  "HEDessExact": 342.56906355272656,
  "HEDswitchTuned": 99.58135593220338,
  "HEDVarOracle": 1.1274628974267715,
@@ -52,5 +52,5 @@
  "HEDvarLastExact": 0.39201919725046863,
  "HEDeulerExcess": 0.7878466077921428,
  "HEDdeltaOverVar": 0.5625701530798597,
- "_seconds": 586.1
+ "_seconds": 579.2
 }

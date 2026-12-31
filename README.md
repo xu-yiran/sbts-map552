@@ -13,7 +13,8 @@ Ce dépôt contient le code qui produit **toutes** les figures, tous les tableau
 2. la reproduction des expériences synthétiques de l'article (AR §5.2, GARCH §5.4, fBM §5.5) ;
 3. nos ajouts pour l'étape (iii) : un échantillonneur exact sans discrétisation (rapport, proposition 2), la formule du
    biais d'Euler (proposition 3), des diagnostics de mémorisation, le choix de la fenêtre `h` et de l'ordre markovien `K`
-   par un score hors échantillon, et la couverture profonde (§5.6) sur un marché **simulé** (Black–Scholes, Heston).
+   hors échantillon (score à un pas, puis structure temporelle), et la couverture profonde (§5.6) sur un marché **simulé**
+   (Black–Scholes, Heston), répétée sur dix trajectoires d'entraînement indépendantes.
 
 Toutes les données sont **synthétiques** et générées par le dépôt lui-même (graines fixées) ; aucune donnée externe n'est
 nécessaire. Les numéros d'équations renvoient à la version JMLR de l'article.
@@ -21,15 +22,22 @@ nécessaire. Les numéros d'équations renvoient à la version JMLR de l'article
 ## Installation
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate       # Windows : py -m venv .venv puis .venv\Scripts\activate
-pip install -r requirements.txt                           # numpy, scipy, pandas, matplotlib
-python tests/test_sbts.py                                 # 10 tests, environ 30 s
+git clone https://github.com/xu-yiran/sbts-map552.git
+cd sbts-map552
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python tests/test_sbts.py
 ```
+
+La dernière commande lance les 10 tests (moins d'une minute). Sous Windows, l'environnement se crée avec
+`py -m venv .venv` et s'active avec `.venv\Scripts\activate`.
 
 Avec conda (Anaconda, Miniconda ou Miniforge), sans `.venv` :
 
 ```bash
-conda create -n sbts python=3.12 -y && conda activate sbts
+conda create -n sbts python=3.12 -y
+conda activate sbts
 pip install -r requirements.txt
 ```
 
@@ -42,30 +50,35 @@ NumPy (`sbts/hedging.py`), gradient vérifié par différences finies dans les t
 ## Tout régénérer
 
 ```bash
-python run_all.py            # calcul complet : environ 15 min sur un Apple M1 Max -> results/
-make report slides           # recompile report/rapport.pdf et slides/soutenance.pdf (latexmk + XeLaTeX ; pdfLaTeX et LuaLaTeX conviennent aussi)
+python run_all.py
+make report slides
 ```
 
-`make all` enchaîne les deux. Pour vérifier la chaîne sans attendre : `python run_all.py --quick` (environ 4 min,
-petits échantillons). Les sorties rapides vont dans `results_quick/` et ne modifient donc pas les nombres du rapport.
-Un script peut être lancé seul : `python experiments/exp03_fbm.py`.
+La première commande refait tous les calculs et écrit dans `results/` (65 min sur un Apple M1 Max, dont 38 pour `exp07` ;
+`results/manifest.json` donne la durée de chaque script). La seconde recompile `report/rapport.pdf` et
+`slides/soutenance.pdf` avec latexmk et XeLaTeX (pdfLaTeX et LuaLaTeX conviennent aussi) ; `make all` enchaîne les deux.
+
+Pour vérifier la chaîne en quelques minutes : `python run_all.py --quick` (petits échantillons). Les sorties rapides vont
+dans `results_quick/` et ne modifient donc pas les nombres du rapport. Un script peut être lancé seul :
+`python experiments/exp03_fbm.py`.
 
 Les sources LaTeX ne contiennent aucun résultat numérique écrit à la main : elles lisent
 `results/tables/*.tex` (tableaux), `results/numbers/*.tex` (macros pour les nombres cités dans le texte) et
 `results/figures/*.pdf`.
 
-| Élément du rapport | Script | Sorties dans `results/` | Durée |
-|---|---|---|---|
-| Tableau 3 (contrôles de validation), tableau 4 (biais d'Euler), figure 1 | `experiments/exp04_validation.py` | `tab_validation`, `tab_euler_bias`, `fig_validation` | 52 s |
-| Tableau 5 (AR, tableaux 1–2 de l'article), figure 2 | `experiments/exp01_ar_toy.py` | `tab_ar_marginals`, `tab_ar_corr`, `fig_ar_pairs` | 48 s |
-| Figure 3 (GARCH, figures 3–5 de l'article) | `experiments/exp02_garch.py` | `fig_garch` | 36 s |
-| Tableau 6 et figure 4 (fBM, figures 6–8 de l'article) | `experiments/exp03_fbm.py` | `tab_fbm`, `fig_fbm` | 65 s |
-| Tableau 7 et figure 5 (dégénérescence, mémorisation, choix de `h` et `K`) | `experiments/exp05_dimension.py` | `tab_dimension`, `fig_dimension` | 90 s |
-| Tableau 8 et figure 6 (couverture profonde sur marché simulé) | `experiments/exp06_hedging.py` | `tab_hedging`, `fig_hedging` | 587 s |
+| Élément du rapport | Script | Sorties dans `results/` |
+|---|---|---|
+| Tableau 3 (contrôles de validation), tableau 4 (biais d'Euler), figure 1 | `experiments/exp04_validation.py` | `tab_validation`, `tab_euler_bias`, `fig_validation` |
+| Tableau 5 (AR, tableaux 1–2 de l'article), figure 2 | `experiments/exp01_ar_toy.py` | `tab_ar_marginals`, `tab_ar_corr`, `fig_ar_pairs` |
+| Figure 3 (GARCH, figures 3–5 de l'article) | `experiments/exp02_garch.py` | `fig_garch` |
+| Tableau 6 et figure 4 (fBM, figures 6–8 de l'article) | `experiments/exp03_fbm.py` | `tab_fbm`, `fig_fbm` |
+| Tableau 7 et figure 5 (dégénérescence, mémorisation, choix de `h` et `K`) | `experiments/exp05_dimension.py` | `tab_dimension`, `fig_dimension` |
+| Tableau 8 et figure 6 (couverture profonde sur marché simulé) | `experiments/exp06_hedging.py` | `tab_hedging`, `fig_hedging` |
+| Tableau 9 (tableau 8 répété sur dix trajectoires d'entraînement indépendantes) | `experiments/exp07_robustness.py` | `tab_robustness` |
 
 Les tableaux 1 et 2 du rapport (réglages et modèles simulés) sont descriptifs et écrits dans `report/rapport.tex`.
-Les durées sont celles de `results/manifest.json` (Apple M1 Max, 64 Go de mémoire), arrondies à la seconde ; ce fichier
-enregistre aussi les versions de Python et des bibliothèques utilisées pour les résultats fournis.
+Le fichier `results/manifest.json` enregistre la durée de chaque script et les versions de Python et des bibliothèques
+utilisées pour les résultats fournis.
 
 ## Organisation
 
@@ -103,7 +116,7 @@ simulé par une fonction de `sbts/data.py` avec une graine explicite :
 | fBM, H = 0,1 (§5.5) | `fbm` | vecteur gaussien exact sur t_i = i/60, par factorisation de Cholesky de la covariance | exp03, exp05 |
 | Brownien | `brownian` | accroissements N(0, Δt) | exp04 |
 | Black–Scholes | `gbm` | S exact, σ = 20 %, dérive nulle, 60 jours | exp06 (A) |
-| Heston | `heston_paths` | κ = 4, θ = 0,04, ξ = 0,5, ρ = −0,7, dérive nulle ; Euler à troncature complète, 8 sous-pas par jour ; v₀ tiré dans la loi stationnaire | exp06 (B) |
+| Heston | `heston_paths` | κ = 4, θ = 0,04, ξ = 0,5, ρ = −0,7, dérive nulle ; Euler à troncature complète, 8 sous-pas par jour ; v₀ tiré dans la loi stationnaire | exp06 (B), exp07 |
 
 Les graines, tailles d'échantillon et réglages sont en tête de chaque script de `experiments/`. Avec les mêmes versions
 des bibliothèques, deux exécutions donnent les mêmes nombres ; d'une machine à l'autre, les dernières décimales peuvent
@@ -114,8 +127,10 @@ Yahoo Finance (`pip install yfinance`) ou lus dans un CSV, avec un découpage ch
 
 ```bash
 python scripts/real_data.py --ticker AAPL --start 2010-01-01 --end 2020-01-30
-python scripts/real_data.py --csv prix.csv        # colonnes Date et Close
+python scripts/real_data.py --csv prix.csv
 ```
+
+Le fichier CSV doit contenir les colonnes `Date` et `Close`.
 
 Ce script n'a été vérifié que sur un fichier de prix simulés (pas d'accès à Yahoo Finance dans l'environnement de
 préparation) ; ses résultats ne figurent pas dans le rapport.
@@ -160,7 +175,8 @@ L'article laisse plusieurs réglages implicites ; nous suivons le notebook offic
 - **Article compagnon** : Alouadi, Barreau, Carlier, Pham (2025), *Robust time series generation via Schrödinger Bridge:
   a comprehensive evaluation*, arXiv:2503.02943, et son code [alexouadi/SBTS](https://github.com/alexouadi/SBTS) :
   consultés pour l'ordre markovien ; aucun code n'en est copié.
-- CRPS : Gneiting et Raftery (2007). Couverture profonde : Buehler, Gonon, Teichmann, Wood (2019). Modèle de Heston (1993),
+- Bootstrap local, dont l'échantillonneur exact d'ordre `K` est une variante (rapport, conséquence (i)) : Paparoditis et
+  Politis (2002). CRPS : Gneiting et Raftery (2007). Couverture profonde : Buehler, Gonon, Teichmann, Wood (2019). Modèle de Heston (1993),
   schéma à troncature complète : Lord, Koekkoek, van Dijk (2010). Adam : Kingma et Ba (2015).
 - Bibliothèques : NumPy, SciPy, pandas, Matplotlib. Aucune donnée externe.
 - **Assistance d'un LLM** : le code, les dérivations et la rédaction ont été préparés avec l'aide de Claude

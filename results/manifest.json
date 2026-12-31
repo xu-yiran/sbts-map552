@@ -1,17 +1,19 @@
 {
  "quick": false,
  "timings_seconds": {
-  "exp01_ar_toy": 48.2,
-  "exp02_garch": 36.0,
-  "exp03_fbm": 65.0,
-  "exp04_validation": 51.6,
-  "exp05_dimension": 90.3,
-  "exp06_hedging": 587.0
+  "exp01_ar_toy": 50.2,
+  "exp02_garch": 35.1,
+  "exp03_fbm": 67.7,
+  "exp04_validation": 51.8,
+  "exp05_dimension": 856.9,
+  "exp06_hedging": 580.2,
+  "exp07_robustness": 2279.5
  },
- "total_seconds": 878.1,
+ "total_seconds": 3921.4,
  "python": "3.12.16",
  "numpy": "2.5.4",
  "scipy": "1.18.1",
+ "pandas": "3.1.1",
  "matplotlib": "3.11.2",
  "platform": "macOS-26.6.2-arm64-arm-64bit"
 }

@@ -103,7 +103,7 @@ ax.set_xlabel("$(t-t_i)/\\Delta t$")
 ax.set_ylabel("$Y_t$")
 ax.set_title("un intervalle : mélange de ponts browniens")
 ax = axes[1]
-r = np.logspace(-2.3, 0.4, 60)
+r = np.logspace(-2.3, 0.7, 60)
 ax.plot(r, [euler_variance(s2, dt, dt / (x * s2)) / s2 for x in r], color=C_DATA, label="proposition 3")
 ax.plot(r, 1 + r / 2, color=C_REF, ls="--", lw=1, label="$1+\\delta/(2s^2)$")
 ax.scatter([dt / n / s2 for n in grid], sim, color=C_SBTS, zorder=3, s=18, label="algorithme 1 (simulation)")
