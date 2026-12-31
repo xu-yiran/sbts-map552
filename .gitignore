@@ -23,3 +23,5 @@ results_quick/
 # macOS et XeLaTeX
 .DS_Store
 *.xdv
+# fichiers locaux
+slides/notes_orales.md

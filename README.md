@@ -95,7 +95,7 @@ experiments/     un script par groupe de figures et de tableaux (voir ci-dessus)
 tests/           tests de non-régression et contrôles à réponse connue
 scripts/         real_data.py : même chaîne sur des prix réels (optionnel, non utilisé dans le rapport)
 report/          rapport.tex, rapport.pdf
-slides/          soutenance.tex, soutenance.pdf ; notes_orales.md (minutage et questions probables, hors livrable)
+slides/          soutenance.tex, soutenance.pdf
 auteurs.tex      noms des membres du groupe, lus par le rapport et les transparents
 results/         figures, tableaux, nombres et journaux produits par run_all.py (versionnés)
 run_all.py, Makefile, requirements.txt
